@@ -46,3 +46,4 @@ where these run.
   MariaDB Backup's dumps in `/var/lib/mysql-dump`)?
 - Which `rdiff-backup` versions run on the remote hosts? The script needs the
   2.2-style command line on both ends.
+- **Linux lab VM (forthcoming):** the human plans to set up a Hyper-V VM running Linny's recommended distribution, as a place to build, lint and test Linux work, much like the Windows lab VMs. Before relying on it, check with the human whether it's available. (Noted 2026-12-04.)

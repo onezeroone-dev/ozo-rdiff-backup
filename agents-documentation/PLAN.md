@@ -26,6 +26,11 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` pending · `[-]` dropped
 - [ ] **M4: Automated test suite**: missing today, so CRITICAL. Bats unit tests
   with stubs, `shellcheck`, RPM install/upgrade/remove test, and a real
   backup-and-restore test in a throwaway VM. Plan section 4.
+- [ ] **M5: First development cycle (probably on `development`)**: fix
+  increment pruning, which never works today (the count is at most 1 and is
+  compared to `RAGE` as a string), so the backup volume grows without limit.
+  Check free space on live backup volumes as part of this. Asked for by the
+  human 2026-12-04. Details: KNOWLEDGE.md and plan section 2.
 
 ## Plan variants
 
