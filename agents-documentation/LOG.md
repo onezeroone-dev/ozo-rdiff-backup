@@ -2,6 +2,12 @@
 
 Newest first. Use 3–6 lines per session.
 
+## 2026-12-05 (OZO Linux Lab ready)
+
+Agents: the consultant.
+
+- Orchestrator-level side quest, no work on this repo itself: the human declared the OZO Linux Lab ready, and Linny has root on both lab VMs by key. STATUS.md's note on the lab was updated to match (it had said "forthcoming").
+
 ## 2026-12-04
 
 - Agents: consultant, Linny

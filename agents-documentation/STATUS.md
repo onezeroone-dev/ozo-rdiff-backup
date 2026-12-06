@@ -1,6 +1,6 @@
 # Status: resume here
 
-Last handoff: 2026-12-04
+Last handoff: 2026-12-05
 
 Onboarding. The project has been read end to end (script, spec, cron file,
 both config files, build script, README) and the agent documentation and an
@@ -46,4 +46,4 @@ where these run.
   MariaDB Backup's dumps in `/var/lib/mysql-dump`)?
 - Which `rdiff-backup` versions run on the remote hosts? The script needs the
   2.2-style command line on both ends.
-- **Linux lab VM (forthcoming):** the human plans to set up a Hyper-V VM running Linny's recommended distribution, as a place to build, lint and test Linux work, much like the Windows lab VMs. Before relying on it, check with the human whether it's available. (Noted 2026-12-04.)
+- **OZO Linux Lab (ready 2026-12-05):** two disposable Hyper-V VMs, `OZO Linux Lab AlmaLinux` (AlmaLinux 10, 172.16.1.3) and `OZO Linux Lab Debian` (Debian 13, 172.16.1.4), where Linny has root over SSH (`ssh ozo-lab-alma10`, `ssh ozo-lab-debian13`) to build, lint and test Linux work. Use the WSL distros for quick lint, and the lab when the work needs a real machine. Linny's access to the RPM build hosts is still pending. Details: `~/Git/Orchestrator/claude/labs/ozo-linux-lab.md`.
