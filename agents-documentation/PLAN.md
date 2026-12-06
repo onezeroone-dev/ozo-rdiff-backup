@@ -17,16 +17,22 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` pending · `[-]` dropped
   behaviour and open questions. First pass done 2026-12-04 (KNOWLEDGE.md); open
   questions in STATUS.md await the human. Plan:
   [plans/ozo-rdiff-backup-onboarding-plan-1.md](plans/ozo-rdiff-backup-onboarding-plan-1.md), section 1.
-- [ ] **M2: Initial code review**: Linny reviews script, spec, cron, configs
+- [x] **M2: Initial code review**: Linny reviews script, spec, cron, configs
   and build script (shellcheck, rpmlint, error handling, restore path,
   scheduling, logging), grouped must fix / should fix / consider; PaulBlart
-  reviews the SSH trust model. Plan section 2.
+  reviews the SSH trust model. Plan section 2. Done 2026-12-06:
+  [REVIEW-2026-12-06-CODE.md](REVIEW-2026-12-06-CODE.md),
+  [REVIEW-2026-12-06-SECURITY.md](REVIEW-2026-12-06-SECURITY.md).
 - [ ] **M3: Comments and documentation pass with Commela**: comments and README
   reviewed, restore procedure documented, README credits added. Plan section 3.
-- [ ] **M4: Automated test suite**: missing today, so CRITICAL. Bats unit tests
-  with stubs, `shellcheck`, RPM install/upgrade/remove test, and a real
-  backup-and-restore test in a throwaway VM. Plan section 4.
-- [ ] **M5: First development cycle (probably on `development`)**: fix
+- [~] **M4: Automated test suite**: Bats unit tests with stubs (53),
+  `shellcheck` as a test, RPM install/upgrade/remove test (18 checks), and a
+  real backup-and-restore integration test (11) in the OZO Linux Lab. Written
+  and passing 2026-12-06 (Linny). Remaining: Contesta's audit and official
+  run. Plan section 4.
+- [x] **M5: First development cycle (on `development`)**: done 2026-12-06 as
+  version 1.0.2 (D2, D3): every confirmed must fix and should fix and
+  PaulBlart's this-cycle items; RB-7 proposed to the human. Originally: fix
   increment pruning, which never works today (the count is at most 1 and is
   compared to `RAGE` as a string), so the backup volume grows without limit.
   Check free space on live backup volumes as part of this. Asked for by the

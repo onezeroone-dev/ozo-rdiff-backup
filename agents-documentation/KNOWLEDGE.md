@@ -7,15 +7,32 @@ Line numbers refer to `ozo-rdiff-backup.sh` version 1.0.1 as read on 2026-12-04.
 
 ## Environment and commands
 
-- **No automated test suite exists**, so there is no test command yet. This is
-  critical under the global testing standard; see M4 in [PLAN.md](PLAN.md).
-  **Verified**: repo file listing 2026-12-04.
+- **Tests (2026-12-06):** run on a Linux machine with `bats`, `bats-support`,
+  `bats-assert` and `shellcheck` (the OZO Linux Lab VMs have them; sync with
+  `sh ~/Git/Orchestrator/claude/labs/ozo-lab-sync.sh ~/Git/Orchestrator/ozo-rdiff-backup ozo-lab-alma10`):
+  - Unit (no root, network or block devices): `bats tests/unit` (53).
+  - Integration (root, lab only; adds and removes one forced-command key on
+    the remote): `OZO_RDIFF_INTEGRATION=1 bats tests/integration` (11);
+    `OZO_IT_REMOTE` picks the remote (default `ozo-lab-debian13`; use
+    `ozo-lab-alma10` when running on Debian).
+  - Package: `tests/package/install-upgrade-remove.sh` inside a throwaway EL
+    container with `/pkgs/old.rpm` and `/pkgs/new.rpm` (command in its header).
+  - `OZO_RDIFF_SCRIPT=<path>` runs the unit or integration suite against
+    another copy of the script (used to show tests fail on 1.0.1).
+  **Verified** 2026-12-06.
+- Lab RPM build without signing and without touching `/srv/rpmbuild` or
+  `~/.rpmmacros`: put a `rpm` wrapper first on PATH that exits 0 for
+  `--addsign` and `exec /usr/bin/rpm "$@"` otherwise, and set
+  `OZO_RPMBUILD_TOPDIR=/var/tmp/<dir>`. **Verified** 2026-12-06.
 - Target platform: AlmaLinux, RHEL and Rocky Linux 9 and 10 from the One Zero
   One repository; Debian packaging "PENDING". `rdiff-backup` itself comes from
   the distribution (EPEL on EL). **Verified**: README.
-- Build: `bash ozo-rpmbuild.sh` on an EL build host with `/srv/rpmbuild`,
-  `rpmlint`, `rpmbuild` and a signing key. No shebang; `OSRELE=10` hard-coded,
-  so the signing path is wrong on EL9. **Verified** (code); EL9 effect **Inferred**.
+- Build: `bash ozo-rpmbuild.sh` on an EL build host with `/srv/rpmbuild`
+  (or `OZO_RPMBUILD_TOPDIR`), `rpmlint`, `rpmbuild` and a signing key. Since
+  1.0.2 it finds its files next to itself, reads the EL release and dist from
+  `rpm -E`, refuses a spec/script version mismatch, and lints the binary RPM
+  with `ozo-rdiff-backup.rpmlintrc` before signing. **Verified** (EL10 lab,
+  EL9 container) 2026-12-06. (1.0.1 hard-coded `OSRELE=10`.)
 - The spec is duplicated identically in `~/Git/Orchestrator/ozo-rpmbuild/SPECS/`.
   **Verified**: `diff` on 2026-12-04.
 - Workstation tooling: `shellcheck`, `bats`, `rpmlint`, `rpmbuild`, Docker are
@@ -47,9 +64,47 @@ Line numbers refer to `ozo-rdiff-backup.sh` version 1.0.1 as read on 2026-12-04.
   `[[ ]]`, not owned in `%files`; `License: GPL` while LICENSE is GPL v2.
   **Verified**: spec.
 
+## Facts confirmed in the lab (rdiff-backup 2.2.6, 2026-12-06)
+
+- Selection is first-match: `--include /var` before `--exclude
+  /var/lib/mysql` backs up `/var/lib/mysql`. An include deeper than an
+  exclude works (`--include /var/www --exclude /var`). 1.0.2 sorts options
+  deepest first, exclude before include on ties. **Verified.**
+- `--force` is a global option: `rdiff-backup --force remove increments ...`;
+  after the action it's "unrecognized arguments". **Verified.**
+- `remove increments` with nothing old enough exits **2** (warning). Exit
+  status is a bit mask: 1 error, 2 warning, 4 file error, 8 file warning.
+  **Verified** (2); bit meanings from rdiff-backup's docs, **Inferred**.
+- Under a forced `command="rdiff-backup server ..."`, `ssh host true` fails
+  ("Truncated header"); `rdiff-backup --remote-schema "<schema>" test
+  user@host::/` prints "Server OK". **Verified.**
+- `--current-time <epoch>` (global) fakes the time for backup and remove;
+  the integration test uses it through a PATH wrapper. **Verified.**
+- `--api-version 201` silences "Server will be called with deprecated
+  command line interface" and works through the forced command. **Verified.**
+- `list increments <repo>` lists only the repository root's increments
+  (often 1); list a file inside to see its history. **Verified.**
+- The per-host mirror directory gets the remote `/`'s mode (0755) whatever
+  the local umask; only its 0700 parents keep local users out. **Verified.**
+- `logger -t "OZO Rdiff-Backup"`: the space ends the syslog identifier, so
+  `journalctl -t` doesn't find these lines; use `journalctl -g '^OZO
+  Rdiff-Backup: '`. **Verified.**
+- rpmlint 1.11 (EL9) has `--file` but not `-r` or `--ignore-unused-rpmlintrc`,
+  wants `Requires: cron` (nothing on EL provides it); rpmlint 2.8 (EL10)
+  wants `Requires: crontabs` and errors on unused filters. **Verified.**
+
 ## Pitfalls and fixes
 
-Found by reading; none reproduced yet. Each is confirmed or rejected in M2.
+Found by reading on 2026-12-04; all confirmed and fixed in 1.0.2 (see
+[REVIEW-2026-12-06-CODE.md](REVIEW-2026-12-06-CODE.md)). Kept as history.
+
+- **Pitfall for future edits:** don't feed the job list to a `while read`
+  loop on stdin: `ssh` and `rdiff-backup` read stdin and swallow the
+  remaining jobs. 1.0.2 uses `mapfile` and runs every tool with
+  `< /dev/null` (`ozo-run`). A unit test guards it.
+- Python `open(...).write` on Windows writes CRLF unless `newline=''` is
+  given; it hit two test files this cycle (caught by the lab sync's CR
+  warning). Use `newline=''` or check with `grep -c $'\r'`.
 
 - Pruning never runs: the count is `list increments | head -n -1 | tail -n -1
   | wc -l`, which is at most 1, and it's compared to `RAGE` as a string
@@ -94,6 +149,8 @@ Found by reading; none reproduced yet. Each is confirmed or rejected in M2.
   after mount in the test VM.
 
 ## Hypotheses to test
+
+Both settled 2026-12-06 (true; fixed in 1.0.2). Kept as history.
 
 - With rdiff-backup's first-match selection, `--include /var` before
   `--exclude /var/lib/mysql` means `/var/lib/mysql` **is** backed up, and any

@@ -1,64 +1,80 @@
+#!/bin/bash
+# Script Name: ozo-rpmbuild.sh
+# Description: Builds, lints and signs the ozo-rdiff-backup RPM on an AlmaLinux (EL) build host. Run it from the top of the
+#              source tree (a git clone or an extracted release tarball; no .git directory is needed), as the user that owns
+#              the RPM build tree and the signing key. The RPM is built for the EL release of the host it runs on.
+# Usage      : bash ozo-rpmbuild.sh
+# Environment: OZO_RPMBUILD_TOPDIR, the RPM build tree (default /srv/rpmbuild).
+# Copyright  : Copyright (C) 2021-2026 Andy Lievertz
+# License    : GNU General Public License, version 2 only (GPL-2.0-only); see LICENSE.
+# Exit codes : 0 success; 1 any failure.
+
+set -euo pipefail
+
 # Set variables
 NAME="ozo-rdiff-backup"
-VERSION="1.0.1"
+VERSION="1.0.2"
 ARCH="noarch"
-OSRELE="10"
 PKRELE="1"
-VARTMP="/var/tmp"
-TMPDIR="$VARTMP/$NAME-$VERSION"
-SOURCESDIR="/srv/rpmbuild/SOURCES"
-SPECSDIR="/srv/rpmbuild/SPECS"
-SPECFILE="$NAME.spec"
-SPECPATH="$SPECSDIR/$SPECFILE"
-TARPATH="$SOURCESDIR/$NAME-$VERSION.tar.gz"
-RPMSPATH="/srv/rpmbuild/RPMS"
-RPMPATH="$RPMSPATH/$ARCH/$NAME-$VERSION-$PKRELE.el$OSRELE.$ARCH.rpm"
+TOPDIR="${OZO_RPMBUILD_TOPDIR:-/srv/rpmbuild}"
+SOURCESDIR="${TOPDIR}/SOURCES"
+SPECSDIR="${TOPDIR}/SPECS"
+SPECFILE="${NAME}.spec"
+SPECPATH="${SPECSDIR}/${SPECFILE}"
+TARPATH="${SOURCESDIR}/${NAME}-${VERSION}.tar.gz"
+RPMSPATH="${TOPDIR}/RPMS"
+ASSETS=( LICENSE README.md CHANGELOG.md ozo-rdiff-backup ozo-rdiff-backup.conf ozo-rdiff-backup.sh ozo-rdiff-remote-host.conf.example )
 
-# Create a temporary directory
-mkdir -p $TMPDIR
+# Work from the directory that holds this script (the top of the source tree)
+cd "$( dirname -- "${BASH_SOURCE[0]}" )"
+
+# Determine the EL release and dist tag of this build host at runtime
+OSRELE="$( rpm -E '%{?rhel}' )"
+DIST="$( rpm -E '%{?dist}' )"
+if [[ -z "${OSRELE}" ]]
+then
+    echo "${0}: this host doesn't define %{rhel}; build on an EL (AlmaLinux) build host." >&2
+    exit 1
+fi
+RPMPATH="${RPMSPATH}/${ARCH}/${NAME}-${VERSION}-${PKRELE}${DIST}.${ARCH}.rpm"
+
+# Determine if the spec's version matches this script's
+SPECVERSION="$( sed -n 's/^Version:[[:space:]]*//p' "${SPECFILE}" )"
+if [[ "${SPECVERSION}" != "${VERSION}" ]]
+then
+    echo "${0}: ${SPECFILE} has Version ${SPECVERSION}, but this script builds ${VERSION}." >&2
+    exit 1
+fi
+
+# Create a private temporary directory, removed on exit
+WORKDIR="$( mktemp -d )"
+trap 'rm -rf -- "${WORKDIR}"' EXIT
 
 # Copy in file assets
-cp ozo-rdiff-backup $TMPDIR
-cp ozo-rdiff-backup.conf $TMPDIR
-cp ozo-rdiff-backup.sh $TMPDIR
-cp ozo-rdiff-remote-host.conf.example $TMPDIR
+mkdir -- "${WORKDIR}/${NAME}-${VERSION}"
+cp -- "${ASSETS[@]}" "${WORKDIR}/${NAME}-${VERSION}/"
 
-# If the tarball exists
-if [[ -f $TARPATH ]]
+# Create a gzipped tarball in SOURCES, replacing any earlier one
+mkdir -p -- "${SOURCESDIR}" "${SPECSDIR}"
+rm -f -- "${TARPATH}"
+tar cfvz "${TARPATH}" -C "${WORKDIR}" "${NAME}-${VERSION}"
+
+# Copy the spec file to SPECS, replacing any earlier one
+rm -f -- "${SPECPATH}"
+cp -- "${SPECFILE}" "${SPECSDIR}/"
+
+# rpmlint filters (ozo-rdiff-backup.rpmlintrc); some apply only to rpmlint 1.x (EL9) or 2.x (EL10), so tell 2.x not to
+# report the ones it doesn't use (1.x has no such option and doesn't report them)
+RPMLINTOPTS=( --file "${NAME}.rpmlintrc" )
+if rpmlint --help 2>&1 | grep -q -- '--ignore-unused-rpmlintrc'
 then
-    # remove it
-    rm -f $TARPATH
+    RPMLINTOPTS+=( --ignore-unused-rpmlintrc )
 fi
 
-# Create a gzipped tarball in SOURCES
-tar cfvz $TARPATH -C $VARTMP "$NAME-$VERSION"
-
-# Remove the temporary directory
-rm -rf $TMPDIR
-
-# If the spec file exists
-if [[ -f "$SPECPATH/" ]]
-then
-    # remove it
-    rm -f $SPECPATH
-fi
-
-# Copy the spec file to SPECS
-cp $SPECFILE $SPECSDIR
-
-# Determine if spec passes linting test
-cd ~
-if rpmlint $SPECPATH
-then
-   # Determine if the source RPM builds
-   if rpmbuild -bs $SPECPATH
-   then
-        # Determine if the RPM builds
-        if rpmbuild -bb $SPECPATH
-        then
-            # Sign the RPM
-            rpm --addsign $RPMPATH
-        fi
-   fi
-fi
-cd -
+# Lint the spec, build the source and binary RPMs, lint the binary RPM, and sign it
+rpmlint "${SPECPATH}"
+rpmbuild --define "_topdir ${TOPDIR}" -bs "${SPECPATH}"
+rpmbuild --define "_topdir ${TOPDIR}" -bb "${SPECPATH}"
+rpmlint "${RPMLINTOPTS[@]}" "${RPMPATH}"
+rpm --addsign "${RPMPATH}"
+echo "Built and signed ${RPMPATH} for EL${OSRELE}."

@@ -2,6 +2,15 @@
 
 Newest first. Use 3–6 lines per session.
 
+## 2026-12-06 (development cycle, 1.0.2)
+
+Agents: Linny (for the consultant).
+
+- M2 review written (REVIEW-2026-12-06-CODE.md); every preliminary finding confirmed, several in the lab with real rdiff-backup 2.2.6 (selection order, `--force` placement, forced command vs `ssh true`); new: no lock, cron PATH, stdin-swallowing loop trap.
+- Fixed all must/should fix and PaulBlart's RB-1 to RB-6, C-1, C-3 as 1.0.2 (patch: fixes only, no new settings); RB-7 proposed. Spec and `ozo-rpmbuild.sh` rewritten; builds on EL9 and EL10 with 0 rpmlint errors.
+- Tests: unit 53/53 (44 fail on 1.0.1 + testability only), integration 11/11 both directions, package 18/18. Lab left clean.
+- For Commela: README pass, Restore section, Acknowledgements, SECURITY.md. For Lawra: CHANGELOG security wording, LICENSE FSF address.
+
 ## 2026-12-05 (OZO Linux Lab ready)
 
 Agents: the consultant.

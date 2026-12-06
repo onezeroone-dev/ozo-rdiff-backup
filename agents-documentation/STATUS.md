@@ -1,49 +1,54 @@
 # Status: resume here
 
-Last handoff: 2026-12-05
+Last update: 2026-12-06 (Linny, development cycle for 1.0.2; not yet
+committed when written: the consultant commits)
 
-Onboarding. The project has been read end to end (script, spec, cron file,
-both config files, build script, README) and the agent documentation and an
-onboarding plan have been written. No code or project docs have been changed.
-A first read shows that increment pruning can never run (so the backup volume
-grows without limit), that the include/exclude order probably backs up
-`/var/lib/mysql` despite excluding it, and that the `fsck` day never matches
-Sunday. These are preliminary findings in the plan, to confirm in the M2
-review. There is no automated test suite (critical under the testing standard).
+Version **1.0.2** is ready on `development`, uncommitted at the time of
+writing. The M2 review is done
+([REVIEW-2026-12-06-CODE.md](REVIEW-2026-12-06-CODE.md)); every confirmed
+must fix and should fix, and PaulBlart's this-cycle items RB-1 to RB-6 and
+C-1/C-3, are fixed with tests. Pruning now works (D3: the first run after
+upgrading deletes the backlog beyond `RAGE`; warning in README and
+CHANGELOG). The test suites exist and pass:
 
-## Blocker
-
-None for reading and review. Linting and testing need a Linux environment with
-`shellcheck`, `bats`, `rpmlint`, `rpmbuild` and `rdiff-backup`; none is
-installed on the workstation (see KNOWLEDGE.md). The human needs to choose
-where these run.
+- Unit: `bats tests/unit`: 53/53 on AlmaLinux 10.3 and Debian 13 (lab).
+  Against 1.0.1 plus only the testability changes, 44 of 53 fail.
+- Integration: `OZO_RDIFF_INTEGRATION=1 bats tests/integration` (root, lab
+  only): 11/11, Alma→Debian and Debian→Alma.
+- Package: `tests/package/install-upgrade-remove.sh` in an AlmaLinux 10
+  container: 18/18 (1.0.1 → 1.0.2 upgrade keeps configs). EL9 container:
+  build and fresh install OK.
+- Builds: `ozo-rpmbuild.sh` on EL10 (lab) and EL9 (container), 0 rpmlint
+  errors, signing stubbed.
 
 ## Next steps
 
-1. Ask the human to review and approve
-   [plans/ozo-rdiff-backup-onboarding-plan-1.md](plans/ozo-rdiff-backup-onboarding-plan-1.md).
-   If they want changes, write variant 2.
-2. Ask the human where linting and tests should run (plan section 4.3). Don't
-   install anything on the workstation or WSL without their yes.
-3. Start M2 per plan section 2: `shellcheck -s bash ozo-rdiff-backup.sh
-   ozo-rpmbuild.sh`, `rpmlint ozo-rdiff-backup.spec`, then confirm or reject
-   each preliminary finding in plan section 2.3, starting with the selection
-   order test (KNOWLEDGE.md hypotheses), and write the review grouped must fix /
-   should fix / consider.
-4. Bring in PaulBlart for the SSH trust model (plan section 2.4) after M2.
+1. Consultant: commit (mark `tests/package/install-upgrade-remove.sh`
+   executable: `git add --chmod=+x` was run, so the index has 100755).
+2. Contesta: audit and run the suites (her run is the official one).
+3. Commela: comments and README pass, Restore section (commands in the
+   review), `## Acknowledgements`, `SECURITY.md` (PaulBlart C-2). Notes in
+   the review and LOG.
+4. Lawra: CHANGELOG wording for the security fixes (PaulBlart C-2);
+   LICENSE has the FSF's old postal address (rpmlint `incorrect-fsf-address`,
+   filtered for now).
+5. The human: decide RB-7 (non-root reader, proposal in the review), C1
+   (systemd timer), C2 (log tag with a space); enable private vulnerability
+   reporting; build and sign on both RPMBuild VMs.
+6. Sync the duplicate spec in the `ozo-rpmbuild` repo (`SPECS/`), which
+   still has 1.0.1 (another repo: note it there, not here).
 
 ## Done but unverified
 
-- Nothing executable was changed. Preliminary findings come from reading; none
-  has been reproduced with `rdiff-backup` yet.
+- Not built on the real RPMBuild hosts (Linny's account there is pending);
+  `rpm --addsign` path untested. `OSRELE`/dist now come from `rpm -E`.
+- rpmlint 1.x `--file` and 2.x `--ignore-unused-rpmlintrc` were checked on
+  EL9 (container, rpmlint 1.11) and EL10 (lab, rpmlint 2.8) only.
+- cronie's default `PATH=/usr/bin:/bin` for `cron.d` jobs is from memory;
+  the script now adds the sbin directories either way.
 
 ## Open questions
 
-- Where should lint and tests run (VM, container or WSL)?
-- Are there live deployments? If so, check the backup volume's free space and
-  `rdiff-backup list increments` for each host: pruning has probably never run.
-- Was `/var/lib/mysql` meant to be excluded (it pairs naturally with OZO
-  MariaDB Backup's dumps in `/var/lib/mysql-dump`)?
-- Which `rdiff-backup` versions run on the remote hosts? The script needs the
-  2.2-style command line on both ends.
-- **OZO Linux Lab (ready 2026-12-05):** two disposable Hyper-V VMs, `OZO Linux Lab AlmaLinux` (AlmaLinux 10, 172.16.1.3) and `OZO Linux Lab Debian` (Debian 13, 172.16.1.4), where Linny has root over SSH (`ssh ozo-lab-alma10`, `ssh ozo-lab-debian13`) to build, lint and test Linux work. Use the WSL distros for quick lint, and the lab when the work needs a real machine. Linny's access to the RPM build hosts is still pending. Details: `~/Git/Orchestrator/claude/labs/ozo-linux-lab.md`.
+- Was the 2021 package ever deployed with a host file lacking `RAGE` or
+  configs not owned by root? (Both now fail loudly; see the review's
+  backwards-compatibility list.) The human said no live deployments exist.
