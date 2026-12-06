@@ -1,0 +1,103 @@
+# Test audit and official run: ozo-rdiff-backup 1.0.2 (2026-12-06)
+
+Auditor: Contesta. Branch `development` at `2117d3b`, working tree clean.
+Tests written by Linny.
+
+**Verdict: Green but hollow.** Everything passed on both lab VMs and the
+headline fixes' tests fail on 1.0.1 for the right reason, but one unit test
+("nothing is written to standard output") passes without running the script,
+so the "no cron mail" promise is unguarded. Small fix; everything else sound.
+
+## The run
+
+| Suite | Command (from `/root/work/ozo-rdiff-backup`) | Host | Exit | Result |
+|---|---|---|---|---|
+| Unit | `bats tests/unit` (as root) | `ozo-lab-alma10` (AlmaLinux 10.3, bash 5.2.26, Bats 1.11.1, ShellCheck 0.10.0) | 0 | 63/63 pass, 0 skip |
+| Unit | `bats tests/unit` (as root) | `ozo-lab-debian13` (Debian 13, bash 5.2.37, Bats 1.11.1, ShellCheck 0.10.0) | 0 | 63/63 pass, 0 skip |
+| Unit, clean machine | `bats tests/unit` as non-root in a `debian:13` container (no rdiff-backup, ssh, rpmbuild) | container on Alma | 0 | 63/63 pass |
+| Integration | `OZO_RDIFF_INTEGRATION=1 bats tests/integration` (Alma backs up Debian, rdiff-backup 2.2.6) | Alma | 0 | 11/11 pass |
+| Integration, reversed | `OZO_RDIFF_INTEGRATION=1 OZO_IT_REMOTE=ozo-lab-alma10 bats tests/integration` | Debian | 0 | 11/11 pass |
+| Test build | `OZO_RPMBUILD_TOPDIR=<scratch> OZO_RPMBUILD_NOSIGN=1 bash ozo-rpmbuild.sh` | Alma | 0 | 1.0.2 el10 RPM; spec 0 errors, RPM 0 errors 1 warning (5 filtered) |
+| Package | `tests/package/install-upgrade-remove.sh` in `quay.io/almalinuxorg/almalinux:10`, old = 1.0.1 RPM I built from `02f9546`, new = above | Alma podman | 0 | 18/18 PASS |
+| Package | same in `almalinux:9` | Alma podman | 0 | 18/18 PASS |
+
+Lab left as found: no loop devices, no `ozorb-*` key lines in either VM's
+`authorized_keys`, no `/var/tmp/ozorb*`, scratch files and pulled images removed.
+
+## Fails on the old code? (spot checks)
+
+Against `02f9546:ozo-rdiff-backup.sh` (1.0.1) with testability edits only
+(`LCONF_DIR`, `LMOUNTPOINT`, `CONFIGURATION` overridable; a `return` guard
+before `# MAIN`), via `OZO_RDIFF_SCRIPT`, scratch copy on Alma:
+
+- `selection.bats`: 6 of 8 fail; "an exclude under an include
+  (/var/lib/mysql under /var) comes first" fails at `ex < inc`, the right
+  reason. The 2 that pass guard unchanged behaviour, as Linny says.
+- `maintenance.bats`: 3 of 4 fail (pruning never ran / `--force` position);
+  "warning status 2 is a success" passes on 1.0.1, as Linny says.
+
+Linny's claims hold for pruning and selection order.
+
+## Findings
+
+1. **Hollow** `tests/unit/run.bats:104-107` ("nothing is written to standard
+   output (cron would mail it)"). It runs `"$1"` directly, but
+   `ozo-rdiff-backup.sh` is mode 100644 in git (the sync gives 0644), so the
+   run fails with exit 126, "Permission denied" goes to the discarded stderr,
+   and stdout is empty. **Verified:** with `echo LEAK-TO-STDOUT` added to
+   `main` in a scratch copy the test still passed; after `chmod 0755` it
+   failed with `actual: LEAK-TO-STDOUT`. Fix: `run bash -c 'bash "$1"
+   2>/dev/null' _ "${SCRIPT}"` and also `assert_success` (or check the exit
+   status), so a failure to start can't pass. Separately: should the script be
+   100755 in git, as ozo-virt-install's now is (its review item 13)? The RPM
+   installs it 0755 either way. Linny.
+2. **Missing:**
+   - Config not owned by root refused: untestable today because
+     `ozo-check-config-file` also accepts `EUID`; add a `stat` stub (as in
+     ozo-znap-and-zhip) and test both owner and symlink refusal, for job files
+     **and** the main configuration.
+   - `RHOSTUSER` invalid; `RAGE=0` (code requires 1 or more; only `""` and
+     text are tested); `LBACKUP_DIRNAME` absolute or containing `..`; a missing
+     tool (`rdiff-backup`, `findmnt`, ...) reported.
+   - fsck: volume still mounted and `umount` fails ("not unmounted; unable to
+     fsck"); `xfs_repair -n` non-zero is a failure; no check on a non-fsck day
+     for every day value.
+   - maintenance: status bit 4 (only 1 and 2 are tested).
+   - `ozo-secure-volume` failure (mkdir/chmod fails) stops the run.
+   For each: a stub exit status or config line, assert exit 1 and the named
+   `local0.err` line. Linny.
+3. **Fragile** `tests/integration/backup-restore.bats`: tests share one
+   volume and run in order (declared in the file). Running one with `-f`
+   gives misleading results. Acceptable as documented; note for anyone
+   filtering. Linny.
+4. **Hollow (name claims more)** `tests/integration/backup-restore.bats:118`
+   "the journal shows each run's success": checks that at least one success
+   line exists and no "finished with errors" since setup. The refute does
+   cover "every run succeeded"; rename, or count 6 success lines. Linny.
+5. **Fragile** `tests/unit/shellcheck.bats:9,15,21`: skips when shellcheck
+   is missing, so a machine without it reports green. README lists shellcheck
+   as required; fail instead (ozo-znap-and-zhip and ozo-virt-install do). Linny.
+6. **Note** `tests/integration/integration_helper.bash:37`: opted in but not
+   root gives all skips and exit 0; should fail. Linny.
+7. **Note:** `REVIEW-2026-12-06-CODE.md` says 53 unit tests; there are 63
+   (KNOWLEDGE.md is right). Linny.
+
+## Documented commands
+
+- README unit and integration commands, KNOWLEDGE.md commands, the package
+  test's header command and the test-build command all work as written.
+- README says only "see the comments" for the package test, and neither
+  README nor the header says how to get `old.rpm` (1.0.1's own
+  `ozo-rpmbuild.sh` signs and hard-codes `/srv/rpmbuild`). I built it with
+  `git archive --prefix=ozo-rdiff-backup-1.0.1/ 02f9546` as Source0 and
+  `rpmbuild --define "_topdir <dir>" -bb` on the old spec. Worth writing down
+  (Linny, then Commela).
+- Unit tests need no production environment: confirmed in a clean container
+  as non-root with no rdiff-backup, ssh or block devices.
+
+## What I read
+
+In full: `ozo-rdiff-backup.sh`, `ozo-rpmbuild.sh`, every file under `tests/`,
+README "Testing", KNOWLEDGE.md test sections, REVIEW-2026-12-06-CODE.md.
+Not read: the security and licence reviews. Not checked: signing on the real
+build hosts.
