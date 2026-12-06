@@ -7,10 +7,6 @@
 addFilter("non-standard-dir-perm /etc/ozo-rdiff-backup.conf.d 750")
 addFilter("non-standard-dir-perm /srv/ozo-rdiff 700")
 
-# LICENSE is the GPL v2 text as the project has always shipped it, with the
-# Free Software Foundation's old postal address.
-addFilter("incorrect-fsf-address /usr/share/licenses/ozo-rdiff-backup/LICENSE")
-
 # rpmlint 1.x (EL9) wants "Requires: cron", which nothing on EL provides; the
 # spec requires cronie and crontabs instead (what rpmlint 2.x on EL10 asks for).
 addFilter("missing-dependency-to-cron for cron script")

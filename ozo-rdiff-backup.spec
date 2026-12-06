@@ -50,11 +50,20 @@ install -d -m 0700 %{buildroot}/srv/ozo-rdiff
 - Increment pruning now works: increments older than RAGE days are removed.
   The first run after upgrading removes the whole backlog; check RAGE first.
 - Fix include/exclude order so excludes such as /var/lib/mysql take effect.
-- Validate hosts through the forced command; protect the backup volume
-  (nosuid,nodev,noexec, mode 0700); log tool errors; exit 1 on any failure.
-- Fix the fsck day (Sunday=0), lock against overlapping runs, refuse unsafe
-  configuration files; declare dependencies; License GPL-2.0-only.
+- Security: mount the backup volume nosuid,nodev,noexec with root-only
+  directories (mode 0700), so local users can't read backups or run copied
+  setuid programs.
+- Security: refuse configuration files not owned by root or writable by others.
+- Security: the README's authorized_keys line now adds
+  restrict,from="<backup server address>"; update it on each remote host,
+  because upgrading the package doesn't change it.
+- Validate hosts through the forced command; log tool errors; exit 1 on any
+  failure.
+- Fix the fsck day (Sunday=0), lock against overlapping runs; declare
+  dependencies; License GPL-2.0-only.
+
 * Sun Aug 03 2025 One Zero One RPM Manager <repositories@onezeroone.dev> - 1.0.1-1
 - Minor docstring update
+
 * Fri Feb 26 2021 One Zero One RPM Manager <repositories@onezeroone.dev> - 1.0.0-1
 - Initial release

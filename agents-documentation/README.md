@@ -45,3 +45,6 @@ list, so keep it accurate and don't remove past contributors.
 - Claude (consultant): onboarding setup and coordination
 - Linny: Senior Server Engineer; onboarding plan, code review, test suites, 1.0.2 fixes and packaging
 - PaulBlart: security review (2026-12-06)
+- Lawra: licensing review (2026-12-06)
+- Commela: comments, README, SECURITY.md and credits (2026-12-06)
+- Contesta: test audit (2026-12-06)

@@ -2,6 +2,14 @@
 
 Newest first. Use 3–6 lines per session.
 
+## 2026-12-06 (after Lawra's licence review)
+
+Agents: Linny (for the consultant).
+
+- Rebuilt the RPM on `ozo-lab-alma10` (EL10, rpmlint 2.8.0, unsigned) with Lawra's current GPLv2 LICENSE: `incorrect-fsf-address` is gone.
+- Removed the `incorrect-fsf-address` filter from `ozo-rdiff-backup.rpmlintrc`; spec `%changelog` 1.0.2: `Security:` lines (volume, config files, `authorized_keys` step) and blank lines between entries. Spec Version unchanged.
+- Tests after the licence and header changes: unit 53/53 on Alma 10 and Debian 13; package test 18/18 in an AlmaLinux 10 container (1.0.1 → 1.0.2); EL9 container build exit 0, rpmlint 1.11 0 errors.
+
 ## 2026-12-06 (development cycle, 1.0.2)
 
 Agents: Linny (for the consultant).

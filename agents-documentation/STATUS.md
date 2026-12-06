@@ -29,9 +29,11 @@ CHANGELOG). The test suites exist and pass:
 3. Commela: comments and README pass, Restore section (commands in the
    review), `## Acknowledgements`, `SECURITY.md` (PaulBlart C-2). Notes in
    the review and LOG.
-4. Lawra: CHANGELOG wording for the security fixes (PaulBlart C-2);
-   LICENSE has the FSF's old postal address (rpmlint `incorrect-fsf-address`,
-   filtered for now).
+4. Done 2026-12-06: Lawra reworded the CHANGELOG security fixes and replaced
+   LICENSE with the FSF's current GPLv2 text; EL10 and EL9 rebuilds no longer
+   report `incorrect-fsf-address`, so its filter is gone from
+   `ozo-rdiff-backup.rpmlintrc`. The spec `%changelog` now has `Security:`
+   lines and blank lines between entries.
 5. The human: decide RB-7 (non-root reader, proposal in the review), C1
    (systemd timer), C2 (log tag with a space); enable private vulnerability
    reporting; build and sign on both RPMBuild VMs.
