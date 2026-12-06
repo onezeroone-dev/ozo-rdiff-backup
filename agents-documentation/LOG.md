@@ -2,6 +2,14 @@
 
 Newest first. Use 3–6 lines per session.
 
+## 2026-12-06 (pre-audit pass, after Commela's docs rewrite)
+
+Agents: Linny (for the consultant).
+
+- Pre-audit pass. README "Set up SSH": replaced "connect once by hand, Ctrl+C the forced rdiff-backup server" with `ssh-keyscan` to a temp file, fingerprint comparison with the remote's `ssh-keygen -lf`, append to `known_hosts`, then `rdiff-backup ... test` (prints `Server OK`). Verified Alma to Debian; an empty `known_hosts` fails as expected.
+- `ozo-rpmbuild.sh` switches unified across the four repos: `OZO_RPMBUILD_NOSIGN=1` skips signing (only the value `1`), `_topdir` always passed (default `/srv/rpmbuild`, same as the build hosts' `~/.rpmmacros`), `SOURCES`/`SPECS` created if missing, RPM path from `%{dist}`. Here: added `OZO_RPMBUILD_NOSIGN` (the KNOWLEDGE rpm-wrapper trick is no longer needed) and `tests/unit/rpmbuild.bats` (10 stub tests; the NOSIGN one fails on the old script).
+- Tests: unit 63/63 on Alma 10 and Debian 13; package test 18/18 in `almalinux:10` and `almalinux:9` containers (1.0.1 from tag v1.0.1, CR stripped for the test build, to 1.0.2 built unsigned on EL10).
+
 ## 2026-12-06 (after Lawra's licence review)
 
 Agents: Linny (for the consultant).

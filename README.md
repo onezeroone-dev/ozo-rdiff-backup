@@ -113,13 +113,34 @@ restrict,from="192.0.2.10",command="rdiff-backup server --restrict-mode read-onl
 
 The key can then only start a read-only rdiff-backup server, only from the rdiff-backup system, with no forwarding and no terminal. If the remote system allows `root` to log in with a password, `ssh-copy-id root@rdiff-host.example.com` (run on the rdiff-backup system) installs the key too; add the options to the line it writes afterwards.
 
-The script connects in batch mode and can't accept an unknown host key itself, so connect once by hand from the rdiff-backup system to record each remote system's host key. Before you answer `yes`, check that the fingerprint SSH shows matches the one the remote system prints with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`. Because of the forced command, this connection then starts the rdiff-backup server instead of a shell; press Ctrl+C to end it.
+The script connects in batch mode and can't accept an unknown host key itself, so record each remote system's host key on the rdiff-backup system first. Fetch the key without logging in, and show its fingerprint. Use the same host name as `RHOSTFQDN` in the job's configuration file, and the remote system's SSH port (`RSSHPORT`) after `-p`:
 
 ```bash
-ssh -p 22 root@rdiff-host.example.com
+KEYFILE="$(mktemp)"
+ssh-keyscan -p 22 -t ed25519 rdiff-host.example.com > "${KEYFILE}"
+ssh-keygen -lf "${KEYFILE}"
 ```
 
-The script checks each remote system with `rdiff-backup test`, which works through the forced command.
+On the _remote system_, show the fingerprint of its own host key:
+
+```bash
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+```
+
+Only if the two `SHA256:` fingerprints match, add the key to `root`'s known hosts on the rdiff-backup system; if they don't match, don't add it, and find out why:
+
+```bash
+cat "${KEYFILE}" >> /root/.ssh/known_hosts
+rm -f "${KEYFILE}"
+```
+
+Then check the whole path the script uses, through the forced command, from the rdiff-backup system. It prints `Server OK` when the key, the host key and rdiff-backup on the remote system all work:
+
+```bash
+rdiff-backup --api-version 201 --remote-schema "ssh -o BatchMode=yes -C -p 22 {h} rdiff-backup server --restrict-mode read-only" test root@rdiff-host.example.com::/
+```
+
+The script runs the same check at the start of each job.
 
 ## Usage
 ```bash
@@ -191,6 +212,12 @@ The tests use [Bats](https://github.com/bats-core/bats-core) with `bats-support`
     ```
 
 * The package test installs, upgrades from an older RPM and removes the package inside a throwaway Enterprise Linux container: see the comments in `tests/package/install-upgrade-remove.sh`.
+
+To build an unsigned test RPM in a scratch tree on an Enterprise Linux machine, without touching `/srv/rpmbuild` or needing the signing key, set two variables that the build hosts leave unset:
+
+```bash
+OZO_RPMBUILD_TOPDIR=/var/tmp/rpmbuild-test OZO_RPMBUILD_NOSIGN=1 bash ozo-rpmbuild.sh
+```
 
 ## Notes
 * [Change log](CHANGELOG.md)

@@ -2,7 +2,7 @@
 # Script Name: ozo-rpmbuild.sh
 # Description: Builds, lints and signs the ozo-rdiff-backup RPM on an AlmaLinux (EL) build host. Run it from the top of the source tree (a git clone or an extracted release tarball; no .git directory is needed), as the user that owns the RPM build tree and the signing key. The RPM is built for the EL release of the host it runs on.
 # Usage      : bash ozo-rpmbuild.sh
-# Environment: OZO_RPMBUILD_TOPDIR, the RPM build tree (default /srv/rpmbuild).
+# Environment: for test builds only, and unset on the build hosts: OZO_RPMBUILD_TOPDIR, the rpmbuild tree to use instead of /srv/rpmbuild (always passed to rpmbuild as %_topdir, so the build uses the tree this script filled); OZO_RPMBUILD_NOSIGN=1 skips "rpm --addsign" (unsigned test build).
 # Copyright  : Copyright (C) 2021-2026 Andy Lievertz
 # License    : GNU General Public License, version 2 only (GPL-2.0-only). This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License version 2 as published by the Free Software Foundation. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the LICENSE file or https://www.gnu.org/licenses/old-licenses/gpl-2.0.html for details.
 # SPDX-License-Identifier: GPL-2.0-only
@@ -81,6 +81,14 @@ rpmlint "${SPECPATH}"
 rpmbuild --define "_topdir ${TOPDIR}" -bs "${SPECPATH}"
 rpmbuild --define "_topdir ${TOPDIR}" -bb "${SPECPATH}"
 rpmlint "${RPMLINTOPTS[@]}" "${RPMPATH}"
-rpm --addsign "${RPMPATH}"
+# Determine if this is a test build that skips signing
+if [[ "${OZO_RPMBUILD_NOSIGN:-0}" == "1" ]]
+then
+    # Test build; report and do not sign
+    echo "OZO_RPMBUILD_NOSIGN=1: not signing ${RPMPATH}"
+else
+    # Not a test build; sign the RPM
+    rpm --addsign "${RPMPATH}"
+fi
 # Report success
-echo "Built and signed ${RPMPATH} for EL${OSRELE}."
+echo "Built ${RPMPATH} for EL${OSRELE}."

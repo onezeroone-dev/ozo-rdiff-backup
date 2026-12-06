@@ -7,10 +7,13 @@ Line numbers refer to `ozo-rdiff-backup.sh` version 1.0.1 as read on 2026-12-04.
 
 ## Environment and commands
 
+- Shared Linux pitfalls (journald tags with spaces, libvirt after install, SSH `restrict` and host keys): `~/Git/Orchestrator/claude/knowledge/linux-pitfalls.md`.
+
 - **Tests (2026-12-06):** run on a Linux machine with `bats`, `bats-support`,
   `bats-assert` and `shellcheck` (the OZO Linux Lab VMs have them; sync with
   `sh ~/Git/Orchestrator/claude/labs/ozo-lab-sync.sh ~/Git/Orchestrator/ozo-rdiff-backup ozo-lab-alma10`):
-  - Unit (no root, network or block devices): `bats tests/unit` (53).
+  - Unit (no root, network or block devices): `bats tests/unit` (63, of
+    which 10 in `rpmbuild.bats` test `ozo-rpmbuild.sh` with stubs).
   - Integration (root, lab only; adds and removes one forced-command key on
     the remote): `OZO_RDIFF_INTEGRATION=1 bats tests/integration` (11);
     `OZO_IT_REMOTE` picks the remote (default `ozo-lab-debian13`; use
@@ -20,10 +23,19 @@ Line numbers refer to `ozo-rdiff-backup.sh` version 1.0.1 as read on 2026-12-04.
   - `OZO_RDIFF_SCRIPT=<path>` runs the unit or integration suite against
     another copy of the script (used to show tests fail on 1.0.1).
   **Verified** 2026-12-06.
-- Lab RPM build without signing and without touching `/srv/rpmbuild` or
-  `~/.rpmmacros`: put a `rpm` wrapper first on PATH that exits 0 for
-  `--addsign` and `exec /usr/bin/rpm "$@"` otherwise, and set
-  `OZO_RPMBUILD_TOPDIR=/var/tmp/<dir>`. **Verified** 2026-12-06.
+- **Test builds of the RPM** (the `ozo-rpmbuild.sh` switches are the same in
+  ozo-znap-and-zhip, ozo-rdiff-backup, ozo-mariadb-backup and
+  ozo-virt-install since 2026-12-06):
+  `OZO_RPMBUILD_TOPDIR=<scratch dir> OZO_RPMBUILD_NOSIGN=1 bash ozo-rpmbuild.sh`
+  builds unsigned in a scratch tree. The script always passes
+  `--define "_topdir <tree>"` (default `/srv/rpmbuild`, which is also what the
+  build hosts' `~/.rpmmacros` sets, from `ozo-rpmbuild/.rpmmacros`), creates
+  `SOURCES` and `SPECS` if missing, finds its files next to itself, and names
+  the RPM it signs with `rpm -E %{?dist}`. Only the exact value `1` skips
+  signing. With neither variable set (the build hosts) it lints, builds the
+  SRPM and RPM, and signs, as before. **Verified** 2026-12-06: stub unit tests
+  (`tests/unit/*rpmbuild.bats`) on both lab VMs, and unsigned builds of all
+  four on `ozo-lab-alma10` (EL10). Signing on the real build hosts: not run.
 - Target platform: AlmaLinux, RHEL and Rocky Linux 9 and 10 from the One Zero
   One repository; Debian packaging "PENDING". `rdiff-backup` itself comes from
   the distribution (EPEL on EL). **Verified**: README.

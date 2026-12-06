@@ -1,5 +1,7 @@
 # Status: resume here
 
+**Update 2026-12-06 (Linny, pre-audit pass, after Commela's docs commit):** uncommitted changes on `development` for the consultant to commit; see the top LOG.md entry. `ozo-rpmbuild.sh` test switches are now the same in all four OZO Systems Automation repos (`OZO_RPMBUILD_TOPDIR`, `OZO_RPMBUILD_NOSIGN=1`; see KNOWLEDGE.md). Next: Contesta's official audit and run.
+
 Last update: 2026-12-06 (Linny, development cycle for 1.0.2; not yet
 committed when written: the consultant commits)
 
