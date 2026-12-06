@@ -13,7 +13,7 @@ once the human has seen the review.
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` pending · `[-]` dropped
 
-- [~] **M1: Understand the project**: read every file, record architecture,
+- [x] **M1: Understand the project** (done 2026-12-06; remaining questions for the human are in STATUS.md): read every file, record architecture,
   behaviour and open questions. First pass done 2026-12-04 (KNOWLEDGE.md); open
   questions in STATUS.md await the human. Plan:
   [plans/ozo-rdiff-backup-onboarding-plan-1.md](plans/ozo-rdiff-backup-onboarding-plan-1.md), section 1.
@@ -23,9 +23,9 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` pending · `[-]` dropped
   reviews the SSH trust model. Plan section 2. Done 2026-12-06:
   [REVIEW-2026-12-06-CODE.md](REVIEW-2026-12-06-CODE.md),
   [REVIEW-2026-12-06-SECURITY.md](REVIEW-2026-12-06-SECURITY.md).
-- [ ] **M3: Comments and documentation pass with Commela**: comments and README
+- [x] **M3: Comments and documentation pass with Commela** (done 2026-12-06: README, SECURITY.md, house-style comments, Acknowledgements; Lawra's licence review [REVIEW-2026-12-06-LICENCE.md](REVIEW-2026-12-06-LICENCE.md)): comments and README
   reviewed, restore procedure documented, README credits added. Plan section 3.
-- [~] **M4: Automated test suite**: Bats unit tests with stubs (53),
+- [x] **M4: Automated test suite** (done 2026-12-06: Contesta's final run, Green and sound, [REVIEW-2026-12-06-TESTS.md](REVIEW-2026-12-06-TESTS.md)): Bats unit tests with stubs (53),
   `shellcheck` as a test, RPM install/upgrade/remove test (18 checks), and a
   real backup-and-restore integration test (11) in the OZO Linux Lab. Written
   and passing 2026-12-06 (Linny). Remaining: Contesta's audit and official

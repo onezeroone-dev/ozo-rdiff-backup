@@ -2,6 +2,15 @@
 
 Newest first. Use 3–6 lines per session.
 
+## 2026-12-06 (development cycle to 1.0.2; consultant's handoff)
+
+Agents: the consultant (coordination, commits), Linny (lab set-up, review, tests, fixes), PaulBlart (security review), Lawra (licence review), Commela (docs pass), Contesta (test audit and final run).
+
+- The human approved the onboarding plan and asked for review, failing tests and fixes in one cycle, working independently (D2); no live deployments exist.
+- Added `.gitattributes` (`* text=auto eol=lf`): the Windows checkout had turned LF into CRLF.
+- Sequence: PaulBlart review → Linny review, tests, fixes → Lawra → Commela → Linny lab-verifies README claims and unifies `ozo-rpmbuild.sh` switches → Contesta audit → Linny fixes her findings → Contesta final run: Green and sound.
+- Not released; see STATUS.md for the release steps and the human's open questions.
+
 ## 2026-12-06 (unmount on secure failure)
 
 Agents: Linny (for the consultant).
