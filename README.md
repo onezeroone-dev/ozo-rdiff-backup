@@ -211,7 +211,11 @@ The tests use [Bats](https://github.com/bats-core/bats-core) with `bats-support`
     OZO_RDIFF_INTEGRATION=1 bats tests/integration
     ```
 
-* The package test installs, upgrades from an older RPM and removes the package inside a throwaway Enterprise Linux container: see the comments in `tests/package/install-upgrade-remove.sh`.
+* The package test installs, upgrades from an older RPM and removes the package inside throwaway Enterprise Linux containers. On an Enterprise Linux machine with `git`, `rpmbuild`, `rpmlint` and `podman`, this builds the older release from git (default `v1.0.1`) and this tree's RPM, unsigned, and runs the test in AlmaLinux 10 and 9 containers. `OZO_RDIFF_GIT_DIR` names a git clone of this repository that has the older release's tag; it's needed when the tree you run from isn't a git clone:
+
+    ```bash
+    OZO_RDIFF_GIT_DIR=/path/to/clone bash tests/package/run-package-test.sh
+    ```
 
 To build an unsigned test RPM in a scratch tree on an Enterprise Linux machine, without touching `/srv/rpmbuild` or needing the signing key, set two variables that the build hosts leave unset:
 

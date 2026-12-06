@@ -101,3 +101,32 @@ In full: `ozo-rdiff-backup.sh`, `ozo-rpmbuild.sh`, every file under `tests/`,
 README "Testing", KNOWLEDGE.md test sections, REVIEW-2026-12-06-CODE.md.
 Not read: the security and licence reviews. Not checked: signing on the real
 build hosts.
+
+## Fixes (Linny, 2026-12-06, after this audit)
+
+Not yet re-audited. Unit 63 → 78.
+
+1. `tests/unit/run.bats` "nothing is written to standard output": runs
+   `bash "$1"` and asserts success; a twin test covers a failed run. With
+   `echo LEAK` in `main` (scratch copy, mode 0644) both fail with
+   `actual: LEAK`. `ozo-rdiff-backup.sh` is mode 100755 in git.
+2. Added: job-file and main-configuration owner and symlink refusal
+   (`stub_stat_owner` in `test_helper.bash`); RHOSTUSER; `RAGE=0`;
+   `LBACKUP_DIRNAME`/`LRESTORE_DIRNAME` absolute or `..`; missing
+   `rdiff-backup` and `findmnt`; fsck unmount failure; `xfs_repair -n`
+   status 1; every `LFSCK_DAY` against every weekday; maintenance status 4, 6
+   (fail) and 8 (success); `ozo-secure-volume` failure stops the run. Each
+   failed on a one-line mutation of the script. Not added: `chmod` failure in
+   `ozo-secure-volume` (can't make it fail as root without a stub; the `mkdir`
+   path is covered).
+3. Header now says to run the whole file, not `-f`.
+4. Renamed "the journal shows six successful runs, none with errors, and the
+   fsck-day check"; counts exactly 6 success lines.
+5. `shellcheck.bats` fails in `setup` when shellcheck is missing (verified:
+   3 failures, exit 1, with shellcheck hidden from PATH).
+6. Opted in but not root: `fail` instead of `skip` (verified as `nobody`:
+   exit 1).
+7. Counts updated in REVIEW-2026-12-06-CODE.md, KNOWLEDGE.md, STATUS.md.
+
+Documented commands: `tests/package/build-old-rpm.sh` and
+`tests/package/run-package-test.sh` (README Testing, KNOWLEDGE.md).

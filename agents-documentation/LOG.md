@@ -2,6 +2,15 @@
 
 Newest first. Use 3–6 lines per session.
 
+## 2026-12-06 (test-audit fixes)
+
+Agents: Linny (for the consultant).
+
+- Fixed Contesta's findings (REVIEW-2026-12-06-TESTS.md): the hollow cron-mail test now runs `bash "$1"` and asserts success (with `echo LEAK` in `main` it fails with `actual: LEAK`); `ozo-rdiff-backup.sh` mode 100755; `shellcheck.bats` fails without shellcheck; integration opted in but not root fails (exit 1); journal test counts 6 successful runs; integration lab resources renamed `ozotest-rb-it-*`.
+- New unit tests (63 → 78): config owner and symlink refusal for job files and the main configuration (`stub_stat_owner`), RHOSTUSER, RAGE=0, LBACKUP/LRESTORE_DIRNAME absolute or `..`, missing tool, fsck unmount failure, xfs_repair status 1, every LFSCK_DAY × weekday, maintenance status 4/6/8, backup directory creation failure, failed run's stdout. Each new check fails on a one-line mutation of the script (lab, scratch copies).
+- `tests/package/build-old-rpm.sh` (old.rpm from a git ref) and `run-package-test.sh` (both builds and EL10/EL9 containers). No script behaviour changed.
+- Tests: unit 78/78 Alma 10 and Debian 13; integration 11/11 both directions; package 18/18 ×2. Lab clean (no `ozotest-rb*` files, keys, loops); AlmaLinux 9/10 container images left pulled.
+
 ## 2026-12-06 (pre-audit pass, after Commela's docs rewrite)
 
 Agents: Linny (for the consultant).

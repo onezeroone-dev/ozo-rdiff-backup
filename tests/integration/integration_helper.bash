@@ -9,7 +9,7 @@
 #   - an unrestricted root SSH login to the remote host for setting up and
 #     tearing down (OZO_IT_REMOTE, default ozo-lab-debian13), with
 #     rdiff-backup 2.2 installed there.
-# The tests add one forced-command key line (comment "ozorb-it-<id>") to the
+# The tests add one forced-command key line (comment "ozotest-rb-it-<id>") to the
 # remote root's authorized_keys and a source tree under /var/tmp there, and
 # remove both afterwards.
 
@@ -34,7 +34,8 @@ load_bats_libs() {
 
 require_integration() {
     [[ "${OZO_RDIFF_INTEGRATION:-}" == "1" ]] || skip "set OZO_RDIFF_INTEGRATION=1 to run the integration tests"
-    [[ ${EUID} -eq 0 ]] || skip "integration tests need root"
+    # Opted in but not root: fail, so a run that tested nothing can't report green
+    [[ ${EUID} -eq 0 ]] || fail "OZO_RDIFF_INTEGRATION=1 is set, but the integration tests need root"
 }
 
 # admin_ssh COMMAND: run a command on the remote host with the unrestricted key
@@ -53,11 +54,11 @@ load_it_env() {
 
 it_setup_file() {
     local id from
-    IT_DIR="$(mktemp -d /var/tmp/ozorb-it.XXXXXX)"
+    IT_DIR="$(mktemp -d /var/tmp/ozotest-rb-it.XXXXXX)"
     echo "IT_DIR=${IT_DIR}" > "${BATS_FILE_TMPDIR}/it_dir"
     id="${IT_DIR##*.}"
-    RSRC="/var/tmp/ozorb-it-src-${id}"
-    MARKER="ozorb-it-${id}"
+    RSRC="/var/tmp/ozotest-rb-it-src-${id}"
+    MARKER="ozotest-rb-it-${id}"
     mkdir -p "${IT_DIR}/bin" "${IT_DIR}/etc/ozo-rdiff-backup.conf.d" "${IT_DIR}/mnt"
     chmod 0700 "${IT_DIR}/mnt"
 
@@ -94,7 +95,7 @@ EOF
     # A file-backed volume on a loop device
     truncate -s 256M "${IT_DIR}/vol.img"
     LOOP="$(losetup --find --show "${IT_DIR}/vol.img")"
-    mkfs.ext4 -q -L ozorbit "${LOOP}"
+    mkfs.ext4 -q -L ozotest-rb-it "${LOOP}"
     udevadm settle || true
     LUUID="$(blkid -s UUID -o value "${LOOP}")"
 

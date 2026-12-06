@@ -135,3 +135,17 @@ calls_matching() { grep -F -- "$1" "${STUB_DIR}/calls" || true; }
 
 # drop_setting NAME VAR: remove VAR's line from job NAME (a job that doesn't set it)
 drop_setting() { sed -i "/^$2=/d" "${LCONF_DIR}/$1.conf"; }
+
+# stub_stat_owner UID FILE: make "stat -c '%u %a'" report UID as FILE's owner
+# (the real mode is kept), so the "not owned by root" check can be tested
+# without root or chown. Every other stat call goes to the real stat.
+stub_stat_owner() {
+    local real
+    real="$(PATH="${PATH#"${STUB_DIR}/bin:"}" command -v stat)"
+    make_stub stat "
+if [[ \"\$1\" == -c && \"\$2\" == '%u %a' && \"\${!#}\" == '$2' ]]; then
+    printf '%s %s\n' '$1' \"\$('${real}' -c '%a' -- \"\${!#}\")\"
+    exit 0
+fi
+exec '${real}' \"\$@\""
+}

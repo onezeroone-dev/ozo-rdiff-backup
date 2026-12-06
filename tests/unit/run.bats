@@ -102,6 +102,73 @@ setup() {
 }
 
 @test "nothing is written to standard output (cron would mail it)" {
-    run bash -c '"$1" 2>/dev/null' _ "${SCRIPT}"
+    # Run through bash, as the other tests do, so a script without its execute
+    # bit can't "pass" by failing to start (exit 126 with an empty stdout).
+    run bash -c 'bash "$1" 2>/dev/null' _ "${SCRIPT}"
+    assert_success
     assert_output ""
+}
+
+@test "a failed run writes nothing to standard output either" {
+    RDIFF_BACKUP_RC=1 RDIFF_BACKUP_MSG="ERROR: something specific broke" run bash -c 'bash "$1" 2>/dev/null' _ "${SCRIPT}"
+    assert_failure 1
+    assert_output ""
+}
+
+@test "a job file not owned by root is refused, and the other jobs still run" {
+    write_job beta
+    stub_stat_owner 4242 "${LCONF_DIR}/beta.conf"
+    run bash "${SCRIPT}"
+    assert_failure 1
+    run calls_matching "[backup]"
+    refute_output --partial "beta.example.com"
+    assert_output --partial "alpha.example.com"
+    run cat "${STUB_DIR}/log"
+    assert_output --partial "local0.err Configuration file ${LCONF_DIR}/beta.conf is not owned by root; refusing to use it."
+}
+
+@test "a job file that is a symbolic link is refused, and the other jobs still run" {
+    write_job beta
+    mv "${LCONF_DIR}/beta.conf" "${TEST_ROOT}/beta.target"
+    ln -s "${TEST_ROOT}/beta.target" "${LCONF_DIR}/beta.conf"
+    run bash "${SCRIPT}"
+    assert_failure 1
+    run calls_matching "[backup]"
+    refute_output --partial "beta.example.com"
+    assert_output --partial "alpha.example.com"
+    run cat "${STUB_DIR}/log"
+    assert_output --partial "local0.err Configuration file ${LCONF_DIR}/beta.conf is not a regular file."
+}
+
+@test "a main configuration not owned by root is refused before anything is mounted" {
+    stub_stat_owner 4242 "${CONFIGURATION}"
+    run bash "${SCRIPT}"
+    assert_failure 1
+    run calls_matching "mount"
+    assert_output ""
+    run cat "${STUB_DIR}/log"
+    assert_output --partial "local0.err Configuration file ${CONFIGURATION} is not owned by root; refusing to use it."
+    assert_output --partial "local0.err Configuration file ${CONFIGURATION} does not exist or is not readable."
+}
+
+@test "a main configuration that is a symbolic link is refused before anything is mounted" {
+    mv "${CONFIGURATION}" "${TEST_ROOT}/main.target"
+    ln -s "${TEST_ROOT}/main.target" "${CONFIGURATION}"
+    run bash "${SCRIPT}"
+    assert_failure 1
+    run calls_matching "mount"
+    assert_output ""
+    run cat "${STUB_DIR}/log"
+    assert_output --partial "local0.err Configuration file ${CONFIGURATION} is not a regular file."
+}
+
+@test "a backup directory that can't be created stops the run before any backup" {
+    mkdir -p "${LMOUNTPOINT}"
+    : > "${LMOUNTPOINT}/backup"
+    run bash "${SCRIPT}"
+    assert_failure 1
+    run calls_matching "[backup]"
+    assert_output ""
+    run cat "${STUB_DIR}/log"
+    assert_output --partial "local0.err Unable to create or restrict ${LMOUNTPOINT}/backup and ${LMOUNTPOINT}/restore."
 }

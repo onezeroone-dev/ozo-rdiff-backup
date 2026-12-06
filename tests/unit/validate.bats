@@ -131,3 +131,59 @@ load_job() {
     run ozo-validate-configuration
     assert_success
 }
+
+@test "an unsafe RHOSTUSER is rejected and named in the log" {
+    write_job host 'RHOSTUSER="-oProxyCommand=x"'
+    load_job
+    run ozo-validate-job
+    assert_failure
+    run cat "${STUB_DIR}/log"
+    assert_output --partial "local0.err host.example.com: RHOSTUSER -oProxyCommand=x is not a valid user name."
+    write_job host 'RHOSTUSER="root@evil"'
+    load_job
+    run ozo-validate-job
+    assert_failure
+    run calls_matching "rdiff-backup"
+    assert_output ""
+}
+
+@test "RAGE=0 is rejected (at least 1 day)" {
+    write_job host 'RAGE=0'
+    load_job
+    run ozo-validate-job
+    assert_failure
+    run cat "${STUB_DIR}/log"
+    assert_output --partial "local0.err host.example.com: RAGE 0 is not a whole number of days (1 or more)."
+    run calls_matching "rdiff-backup"
+    assert_output ""
+}
+
+@test "an absolute or escaping backup or restore directory name fails validation" {
+    local var value
+    for var in LBACKUP_DIRNAME LRESTORE_DIRNAME; do
+        for value in /tmp/x .. ../x a/../../b; do
+            : > "${STUB_DIR}/log"
+            printf -v "${var}" '%s' "${value}"
+            run ozo-validate-configuration
+            assert_failure
+            run cat "${STUB_DIR}/log"
+            assert_output --partial "local0.err ${var} must be a relative name inside ${LMOUNTPOINT}."
+        done
+        printf -v "${var}" '%s' "ok"
+    done
+}
+
+@test "a missing tool (rdiff-backup, findmnt) fails validation and is named in the log" {
+    local tool rc
+    for tool in rdiff-backup findmnt; do
+        : > "${STUB_DIR}/log"
+        mv "${STUB_DIR}/bin/${tool}" "${STUB_DIR}/${tool}.away"
+        # Only the stubs on PATH, so a real copy installed on this machine can't be found
+        rc=0
+        PATH="${STUB_DIR}/bin" ozo-validate-configuration || rc=$?
+        mv "${STUB_DIR}/${tool}.away" "${STUB_DIR}/bin/${tool}"
+        [[ ${rc} -eq 1 ]]
+        run cat "${STUB_DIR}/log"
+        assert_output --partial "local0.err Rdiff-Backup System is missing ${tool}."
+    done
+}

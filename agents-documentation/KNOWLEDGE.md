@@ -12,14 +12,28 @@ Line numbers refer to `ozo-rdiff-backup.sh` version 1.0.1 as read on 2026-12-04.
 - **Tests (2026-12-06):** run on a Linux machine with `bats`, `bats-support`,
   `bats-assert` and `shellcheck` (the OZO Linux Lab VMs have them; sync with
   `sh ~/Git/Orchestrator/claude/labs/ozo-lab-sync.sh ~/Git/Orchestrator/ozo-rdiff-backup ozo-lab-alma10`):
-  - Unit (no root, network or block devices): `bats tests/unit` (63, of
-    which 10 in `rpmbuild.bats` test `ozo-rpmbuild.sh` with stubs).
+  - Unit (no root, network or block devices): `bats tests/unit` (78, of
+    which 10 in `rpmbuild.bats` test `ozo-rpmbuild.sh` with stubs). Without
+    `shellcheck` the three `shellcheck.bats` tests fail (they don't skip).
+    `stub_stat_owner UID FILE` (`test_helper.bash`) fakes a file's owner for
+    the "not owned by root" check, which otherwise accepts the running user.
   - Integration (root, lab only; adds and removes one forced-command key on
     the remote): `OZO_RDIFF_INTEGRATION=1 bats tests/integration` (11);
     `OZO_IT_REMOTE` picks the remote (default `ozo-lab-debian13`; use
-    `ozo-lab-alma10` when running on Debian).
+    `ozo-lab-alma10` when running on Debian). Opted in but not root: every
+    test fails (not skips). Run the whole file, never `-f`: the tests share
+    one volume in order. Lab resources are named `ozotest-rb-it-*`.
   - Package: `tests/package/install-upgrade-remove.sh` inside a throwaway EL
     container with `/pkgs/old.rpm` and `/pkgs/new.rpm` (command in its header).
+    End to end on the Alma VM (needs a git clone, because the lab sync sends
+    no `.git`):
+    `git clone https://github.com/onezeroone-dev/ozo-rdiff-backup.git /var/tmp/ozotest-rb-git`
+    then `OZO_RDIFF_GIT_DIR=/var/tmp/ozotest-rb-git bash tests/package/run-package-test.sh`
+    (builds old.rpm from `v1.0.1` with `build-old-rpm.sh`: `git archive` as
+    Source0 and `rpmbuild -bb` on the old spec in a scratch `_topdir`; builds
+    new.rpm unsigned with `ozo-rpmbuild.sh`; runs EL10 and EL9 containers).
+    `v1.0.1` and `02f9546` have the same blobs; they're LF in git (a CR seen
+    on Windows comes from `core.autocrlf`, which the helper turns off).
   - `OZO_RDIFF_SCRIPT=<path>` runs the unit or integration suite against
     another copy of the script (used to show tests fail on 1.0.1).
   **Verified** 2026-12-06.

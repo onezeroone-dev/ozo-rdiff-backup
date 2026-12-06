@@ -8,7 +8,10 @@
 #   podman run --rm -v <dir with old.rpm and new.rpm>:/pkgs:ro,Z \
 #       -v "$PWD/tests/package/install-upgrade-remove.sh":/t.sh:ro,Z \
 #       quay.io/almalinuxorg/almalinux:10 /t.sh
-# Never run it on a real machine.
+# Never run it on a real machine. To build old.rpm (an earlier release, from
+# git) and new.rpm (this tree, unsigned) and run this in EL10 and EL9
+# containers in one step, use run-package-test.sh next to it; build-old-rpm.sh
+# builds old.rpm on its own.
 # Exit status: 0 when every check passes, 1 otherwise.
 
 set -u

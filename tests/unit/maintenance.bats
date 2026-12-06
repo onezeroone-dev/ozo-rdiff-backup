@@ -43,3 +43,19 @@ setup() {
     run cat "${STUB_DIR}/log"
     assert_output --partial "local0.err host.example.com: Unable to remove increments"
 }
+
+@test "pruning with a file error (status bit 4) is a failure, alone or with the warning bit" {
+    local rc
+    for rc in 4 6; do
+        : > "${STUB_DIR}/log"
+        RDIFF_REMOVE_RC=${rc} run ozo-rdiff-maintenance
+        assert_failure
+        run cat "${STUB_DIR}/log"
+        assert_output --partial "local0.err host.example.com: Unable to remove increments older than 180 days"
+    done
+}
+
+@test "pruning with only a file warning (status bit 8) is a success" {
+    RDIFF_REMOVE_RC=8 run ozo-rdiff-maintenance
+    assert_success
+}

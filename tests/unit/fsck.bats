@@ -57,3 +57,42 @@ setup() {
     FSCK_RC=4 run ozo-fsck-uuid
     assert_failure
 }
+
+@test "each LFSCK_DAY value checks on its own day only" {
+    local day today want
+    for day in 0 1 2 3 4 5 6 7; do
+        want=$(( day % 7 ))
+        for today in 0 1 2 3 4 5 6; do
+            : > "${STUB_DIR}/calls"
+            LFSCK_DAY=${day}
+            FAKE_DOW_W=${today} run ozo-fsck-uuid
+            assert_success
+            run calls_matching "fsck"
+            if [[ ${today} -eq ${want} ]]; then
+                assert_output --partial "fsck [-p] [/dev/fakevol]"
+            else
+                assert_output ""
+            fi
+        done
+    done
+}
+
+@test "a volume that won't unmount on fsck day is a failure and isn't checked" {
+    LFSCK_DAY=3
+    echo "${LMOUNTPOINT}" > "${STUB_DIR}/mounted"
+    UMOUNT_RC=32 run ozo-fsck-uuid
+    assert_failure
+    run calls_matching "fsck"
+    assert_output ""
+    run cat "${STUB_DIR}/log"
+    assert_output --partial "local0.err Volume ${LUUID} is not unmounted; unable to fsck."
+}
+
+@test "xfs_repair -n with any non-zero status (even 1) is a failure" {
+    LFSCK_DAY=3
+    echo xfs > "${STUB_DIR}/fstype"
+    FSCK_RC=1 run ozo-fsck-uuid
+    assert_failure
+    run cat "${STUB_DIR}/log"
+    assert_output --partial "local0.err Filesystem check of ${LUUID} failed with exit status 1."
+}
