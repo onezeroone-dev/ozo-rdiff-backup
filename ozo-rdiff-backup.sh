@@ -132,10 +132,11 @@ function ozo-secure-volume {
 
 function ozo-mount-uuid {
     # Function   : ozo-mount-uuid
-    # Description: Mounts the LUUID to the LMOUNTPOINT with the nosuid, nodev and noexec options. If the volume is already mounted at LMOUNTPOINT (for example, left mounted by an interrupted run), it is remounted with those options and used. Returns 0 (TRUE) if the volume is mounted and 1 (FALSE) if not.
+    # Description: Mounts the LUUID to the LMOUNTPOINT with the nosuid, nodev and noexec options. If the volume is already mounted at LMOUNTPOINT (for example, left mounted by an interrupted run), it is remounted with those options and used. If this function mounted the volume and then can't secure it, it unmounts it again; a volume that was already mounted is left mounted. Returns 0 (TRUE) if the volume is mounted and 1 (FALSE) if not.
 
-    # Control variable
+    # Control variables
     local RETURN=0
+    local MOUNTED_HERE=0
     # Determine if the rdiff-backup device is missing from the system
     if ! blkid -U "${LUUID}" > /dev/null 2>&1
     then
@@ -174,12 +175,21 @@ function ozo-mount-uuid {
         # Mount failed; log
         LEVEL="err" MESSAGE="Unable to mount ${LUUID} to ${LMOUNTPOINT}." ozo-log
         RETURN=1
+    else
+        # Mount succeeded; note that this run mounted the volume
+        MOUNTED_HERE=1
     fi
     # Determine if the volume is mounted and creating and restricting the backup and restore directories fails
     if [[ ${RETURN} -eq 0 ]] && ! ozo-secure-volume
     then
         # Directories could not be secured; set return
         RETURN=1
+        # Determine if this run mounted the volume
+        if [[ ${MOUNTED_HERE} -eq 1 ]]
+        then
+            # This run mounted the volume; unmount it so the failed run doesn't leave it mounted (ozo-umount-uuid logs any failure)
+            ozo-umount-uuid
+        fi
     fi
     # Return
     return ${RETURN}

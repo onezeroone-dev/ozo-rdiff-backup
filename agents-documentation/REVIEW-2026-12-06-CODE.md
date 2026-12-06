@@ -21,7 +21,7 @@ their status is at the end.
 - Real `rdiff-backup` 2.2.6 runs in the lab (Alma, and Alma ⇄ Debian over
   SSH with the README's forced command) to settle each hypothesis; recorded
   below as **Verified (lab)**.
-- Unit suite (`bats tests/unit`, 53 tests when this review was written; 78
+- Unit suite (`bats tests/unit`, 53 tests when this review was written; 81
   since the test-audit fixes of 2026-12-06) run against 1.0.1 plus only the
   testability changes (env-overridable paths and a `main` guard; a scratch
   copy, not committed): 44 fail, 9 pass. Against 1.0.2: 53 pass on both VMs.
@@ -82,7 +82,7 @@ their status is at the end.
   restores a file `--at 1D` and a directory at the current time and compares
   content, mode and owner with the remote. **Deferred to Commela:** README
   Restore section (commands below).
-- **M8 No automated tests.** **Fixed:** `tests/unit` (53 when written; 78
+- **M8 No automated tests.** **Fixed:** `tests/unit` (53 when written; 81
   after the 2026-12-06 test audit), `tests/integration` (11),
   `tests/package/install-upgrade-remove.sh` (18 checks).
 

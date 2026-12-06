@@ -59,6 +59,8 @@ install -d -m 0700 %{buildroot}/srv/ozo-rdiff
   because upgrading the package doesn't change it.
 - Validate hosts through the forced command; log tool errors; exit 1 on any
   failure.
+- Unmount the volume again when a run mounted it but couldn't create or
+  restrict its directories.
 - Fix the fsck day (Sunday=0), lock against overlapping runs; declare
   dependencies; License GPL-2.0-only.
 

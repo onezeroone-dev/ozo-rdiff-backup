@@ -130,3 +130,7 @@ Not yet re-audited. Unit 63 → 78.
 
 Documented commands: `tests/package/build-old-rpm.sh` and
 `tests/package/run-package-test.sh` (README Testing, KNOWLEDGE.md).
+
+Later the same day: a script bug found while writing these (a volume this run
+mounted was left mounted when `ozo-secure-volume` failed) was fixed in 1.0.2,
+with three more unit tests (78 → 81); see LOG.md.

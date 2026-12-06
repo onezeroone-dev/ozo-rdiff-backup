@@ -1,6 +1,6 @@
 # Status: resume here
 
-**Update 2026-12-06 (Linny, test-audit fixes, uncommitted on `development`; the consultant commits):** every finding in [REVIEW-2026-12-06-TESTS.md](REVIEW-2026-12-06-TESTS.md) fixed (see its "Fixes" section and the top LOG.md entry). `ozo-rdiff-backup.sh` is now mode 100755 in git (staged with `git add --chmod=+x`; content unchanged). Unit 78/78 on Alma 10 and Debian 13; integration 11/11 both directions; package 18/18 in `almalinux:10` and `almalinux:9` via `tests/package/run-package-test.sh`. Next: Contesta re-audits and makes the official run.
+**Update 2026-12-06 (Linny, after the test-audit fixes; uncommitted on `development`, the consultant commits):** fixed in 1.0.2: a run that mounted the volume but couldn't secure its directories left it mounted; it now unmounts it (a volume already mounted at the start is still left alone). Unit 81/81 on Alma 10 and Debian 13; integration 11/11 (Alma→Debian). The test-audit fixes (commit `63d0ce3`): see [REVIEW-2026-12-06-TESTS.md](REVIEW-2026-12-06-TESTS.md) "Fixes"; package 18/18 on EL10 and EL9 via `tests/package/run-package-test.sh`. Next: Contesta re-audits and makes the official run.
 
 **Update 2026-12-06 (Linny, pre-audit pass, after Commela's docs commit):** uncommitted changes on `development` for the consultant to commit; see the top LOG.md entry. `ozo-rpmbuild.sh` test switches are now the same in all four OZO Systems Automation repos (`OZO_RPMBUILD_TOPDIR`, `OZO_RPMBUILD_NOSIGN=1`; see KNOWLEDGE.md). Next: Contesta's official audit and run.
 
@@ -15,7 +15,7 @@ C-1/C-3, are fixed with tests. Pruning now works (D3: the first run after
 upgrading deletes the backlog beyond `RAGE`; warning in README and
 CHANGELOG). The test suites exist and pass:
 
-- Unit: `bats tests/unit`: 78/78 on AlmaLinux 10.3 and Debian 13 (lab,
+- Unit: `bats tests/unit`: 81/81 on AlmaLinux 10.3 and Debian 13 (lab,
   2026-12-06 after the test audit). Against 1.0.1 plus only the testability
   changes, 44 of the original 53 failed.
 - Integration: `OZO_RDIFF_INTEGRATION=1 bats tests/integration` (root, lab

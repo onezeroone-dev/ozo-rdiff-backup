@@ -2,6 +2,14 @@
 
 Newest first. Use 3–6 lines per session.
 
+## 2026-12-06 (unmount on secure failure)
+
+Agents: Linny (for the consultant).
+
+- Fixed (1.0.2): `ozo-mount-uuid` now unmounts the volume when it mounted it and `ozo-secure-volume` then fails; before, `ozo-program-loop` skipped the unmount and left it mounted. A volume already mounted when the run started is still left mounted on that path (unchanged). CHANGELOG and spec `%changelog` lines added.
+- Tests 78 → 81: two in `mount.bats`, one in `run.bats`; the two "unmounts" tests fail on `63d0ce3` and pass on the fix, the "left mounted" one passes on both (guards kept behaviour).
+- Unit 81/81 on Alma 10 and Debian 13; integration 11/11 (Alma→Debian).
+
 ## 2026-12-06 (test-audit fixes)
 
 Agents: Linny (for the consultant).

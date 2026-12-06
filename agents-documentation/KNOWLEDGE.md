@@ -12,7 +12,7 @@ Line numbers refer to `ozo-rdiff-backup.sh` version 1.0.1 as read on 2026-12-04.
 - **Tests (2026-12-06):** run on a Linux machine with `bats`, `bats-support`,
   `bats-assert` and `shellcheck` (the OZO Linux Lab VMs have them; sync with
   `sh ~/Git/Orchestrator/claude/labs/ozo-lab-sync.sh ~/Git/Orchestrator/ozo-rdiff-backup ozo-lab-alma10`):
-  - Unit (no root, network or block devices): `bats tests/unit` (78, of
+  - Unit (no root, network or block devices): `bats tests/unit` (81, of
     which 10 in `rpmbuild.bats` test `ozo-rpmbuild.sh` with stubs). Without
     `shellcheck` the three `shellcheck.bats` tests fail (they don't skip).
     `stub_stat_owner UID FILE` (`test_helper.bash`) fakes a file's owner for

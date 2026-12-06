@@ -172,3 +172,12 @@ setup() {
     run cat "${STUB_DIR}/log"
     assert_output --partial "local0.err Unable to create or restrict ${LMOUNTPOINT}/backup and ${LMOUNTPOINT}/restore."
 }
+
+@test "a run that mounted the volume and then can't secure it unmounts it before exiting" {
+    : > "${LMOUNTPOINT}/backup"
+    run bash "${SCRIPT}"
+    assert_failure 1
+    [[ ! -f "${STUB_DIR}/mounted" ]]
+    run calls_matching "umount"
+    assert_output --partial "umount [${LMOUNTPOINT}]"
+}

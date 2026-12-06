@@ -67,3 +67,24 @@ setup() {
     UMOUNT_RC=32 run ozo-umount-uuid
     assert_failure
 }
+
+@test "a volume this run mounted is unmounted again when securing it fails" {
+    : > "${LMOUNTPOINT}/backup"
+    run ozo-mount-uuid
+    assert_failure
+    run calls_matching "umount"
+    assert_output --partial "umount [${LMOUNTPOINT}]"
+    [[ ! -f "${STUB_DIR}/mounted" ]]
+    run cat "${STUB_DIR}/log"
+    assert_output --partial "local0.err Unable to create or restrict ${LMOUNTPOINT}/backup and ${LMOUNTPOINT}/restore."
+}
+
+@test "a volume already mounted when the run started is left mounted when securing it fails" {
+    echo "${LMOUNTPOINT}" > "${STUB_DIR}/mounted"
+    : > "${LMOUNTPOINT}/backup"
+    run ozo-mount-uuid
+    assert_failure
+    run calls_matching "umount"
+    assert_output ""
+    [[ -f "${STUB_DIR}/mounted" ]]
+}
