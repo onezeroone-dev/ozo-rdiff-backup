@@ -127,7 +127,7 @@ On the _remote system_, show the fingerprint of its own host key:
 ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
 ```
 
-Only if the two `SHA256:` fingerprints match, add the key to `root`'s known hosts on the rdiff-backup system; if they don't match, don't add it, and find out why:
+Compare the two `SHA256:` fingerprints. If they don't match, don't add the key; find out why first, because a mismatch can mean that something is intercepting the connection. If they match, add the key to `root`'s known hosts on the rdiff-backup system:
 
 ```bash
 cat "${KEYFILE}" >> /root/.ssh/known_hosts
@@ -211,17 +211,19 @@ The tests use [Bats](https://github.com/bats-core/bats-core) with `bats-support`
     OZO_RDIFF_INTEGRATION=1 bats tests/integration
     ```
 
-* The package test installs, upgrades from an older RPM and removes the package inside throwaway Enterprise Linux containers. On an Enterprise Linux machine with `git`, `rpmbuild`, `rpmlint` and `podman`, this builds the older release from git (default `v1.0.1`) and this tree's RPM, unsigned, and runs the test in AlmaLinux 10 and 9 containers. `OZO_RDIFF_GIT_DIR` names a git clone of this repository that has the older release's tag; it's needed when the tree you run from isn't a git clone:
+    With the variable set, the tests fail if they aren't run as `root`, instead of skipping, so a run that tested nothing can't pass.
+
+* The package test installs, upgrades from an older RPM and removes the package inside throwaway Enterprise Linux containers. On an Enterprise Linux machine with `git`, `rpmbuild`, `rpmlint` and `podman`, this builds the older release from git (default `v1.0.1`) and this tree's RPM, both unsigned, and runs the test in AlmaLinux 10 and 9 containers. If the tree you run it from isn't a git clone, set `OZO_RDIFF_GIT_DIR` to a git clone of this repository that has the older release's tag:
 
     ```bash
     OZO_RDIFF_GIT_DIR=/path/to/clone bash tests/package/run-package-test.sh
     ```
 
-To build an unsigned test RPM in a scratch tree on an Enterprise Linux machine, without touching `/srv/rpmbuild` or needing the signing key, set two variables that the build hosts leave unset:
+* To build an unsigned test RPM in a scratch tree on an Enterprise Linux machine, without touching `/srv/rpmbuild` or needing the signing key, set two variables that the build hosts leave unset:
 
-```bash
-OZO_RPMBUILD_TOPDIR=/var/tmp/rpmbuild-test OZO_RPMBUILD_NOSIGN=1 bash ozo-rpmbuild.sh
-```
+    ```bash
+    OZO_RPMBUILD_TOPDIR=/var/tmp/rpmbuild-test OZO_RPMBUILD_NOSIGN=1 bash ozo-rpmbuild.sh
+    ```
 
 ## Notes
 * [Change log](CHANGELOG.md)
