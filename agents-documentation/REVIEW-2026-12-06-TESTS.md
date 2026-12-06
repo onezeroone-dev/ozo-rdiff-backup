@@ -134,3 +134,38 @@ Documented commands: `tests/package/build-old-rpm.sh` and
 Later the same day: a script bug found while writing these (a volume this run
 mounted was left mounted when `ozo-secure-volume` failed) was fixed in 1.0.2,
 with three more unit tests (78 → 81); see LOG.md.
+
+## Final run (Contesta, 2026-12-06)
+
+Branch `development` at `77fee25`, working tree clean. Re-audit of the
+fixes above and the `MOUNTED_HERE` unmount fix (`736b618`).
+
+**Verdict: Green and sound.** Every suite passed on both lab VMs and in the
+clean container, with no skips; the hollow cron-mail test now fails on a
+leak, and findings 2-7 are fixed.
+
+| Suite | Command | Host | Exit | Result |
+|---|---|---|---|---|
+| Unit | `bats tests/unit` (root) | `ozo-lab-alma10` | 0 | 81/81, 0 skip |
+| Unit | `bats tests/unit` (root) | `ozo-lab-debian13` | 0 | 81/81, 0 skip |
+| Unit, clean machine | `bats tests/unit` as non-root in `debian:13` (no rdiff-backup, ssh, block devices) | podman on Alma | 0 | 81/81, 0 skip |
+| Integration | `OZO_RDIFF_INTEGRATION=1 bats tests/integration` (remote Debian) | Alma | 0 | 11/11 |
+| Integration, reversed | `OZO_RDIFF_INTEGRATION=1 OZO_IT_REMOTE=ozo-lab-alma10 bats tests/integration` | Debian | 0 | 11/11 |
+| Integration, opted in as `nobody` | `OZO_RDIFF_INTEGRATION=1 bats tests/integration` | Alma | 1 | 11 not ok, 0 skip (as intended) |
+| Package | `OZO_RDIFF_GIT_DIR=/var/tmp/ozotest-rb-git bash tests/package/run-package-test.sh` (clone of GitHub, old = `v1.0.1`) | Alma podman, `almalinux:10` and `:9` | 0 | 18/18 PASS per image (36) |
+
+Mutation checks (scratch copies on Alma, via `OZO_RDIFF_SCRIPT`):
+
+- `echo LEAK-TO-STDOUT` at the top of `main`, copy mode 0644: both
+  standard-output tests fail with `actual: LEAK-TO-STDOUT`. Finding 1 fixed.
+- Owner check disabled: the job-file and main-configuration owner tests
+  fail (`stub_stat_owner` works; the third failure was shellcheck on the
+  mutant).
+- `MOUNTED_HERE` branch disabled: both "unmounted again when securing it
+  fails" tests (mount.bats, run.bats) fail.
+
+Remaining: none. The documented package command works as written (the VM
+reached GitHub over HTTPS).
+
+Lab left as found: no loop devices, no `ozotest-rb-*`/`ozorb-*` key lines
+or files, clone and scratch removed, no package installed in the VM.
