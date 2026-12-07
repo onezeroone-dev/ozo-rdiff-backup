@@ -2,6 +2,14 @@
 
 Newest first. Use 3–6 lines per session.
 
+## 2026-12-07, later (the human's answers to the open questions; consultant's handoff)
+
+Agents: the consultant (coordination, commits, package reruns), Linny (RB-7, R1-R4 fixes), PaulBlart (RB-7 review; found R1 in rdiff-backup itself), Lawra (disclosure check), Commela (docs pass, 2.0.0 renumbering), Contesta (audit and official run).
+
+- Done: the human's decisions D4-D7 (log tag; RB-7 non-root reader through `ozo-rdiff-reader`; C1 deferred; 2.0.0).
+- PaulBlart: RB-7 sound; R1 (rdiff-backup 2.0.0-2.2.6 unpickles peer data, High, upstream) documented, pending the human; upstream report drafted (private). Contesta: Green and sound (unit 90, integration 22/22 both ways, package 36/36); package rerun after the renumbering passes.
+- Nothing merged or released; open questions for the human are in STATUS.md.
+
 ## 2026-12-07 (the human's cross-repo decisions)
 
 Agents: the consultant (changes, commits), Contesta (audit and official run).

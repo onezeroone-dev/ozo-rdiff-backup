@@ -10,3 +10,7 @@ RHOST_INCLUDES=""
 RHOST_EXCLUDES=""
 # History in days
 RAGE=180
+# Command that starts rdiff-backup's server on the remote system. Optional; the default is
+# "rdiff-backup server --restrict-mode read-only". For a non-root RHOSTUSER set up as in the
+# README ("Back up as a non-root user"), use "sudo -n /usr/local/libexec/ozo-rdiff-reader"
+#RHOST_SERVER_COMMAND="sudo -n /usr/local/libexec/ozo-rdiff-reader"

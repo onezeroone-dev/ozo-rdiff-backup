@@ -1,6 +1,6 @@
 #!/bin/bash
 # Script Name: ozo-rdiff-backup.sh
-# Version    : 1.0.2
+# Version    : 2.0.0
 # Description: This script automates the use of rdiff-backup to perform incremental backups of remote linux systems over SSH. It will mount a dedicated volume, generate an increment, perform increment maintenance, and unmount the volume.
 # Usage      : /usr/sbin/ozo-rdiff-backup.sh
 # Author     : Andy Lievertz <alievertz@onezeroone.dev>
@@ -531,6 +531,19 @@ function ozo-validate-job {
         LEVEL="err" MESSAGE="RHOSTUSER ${RHOSTUSER} is not a valid user name." ozo-log
         RETURN=1
     fi
+    # Determine if RHOST_SERVER_COMMAND is not set
+    if [[ -z "${RHOST_SERVER_COMMAND}" ]]
+    then
+        # RHOST_SERVER_COMMAND is not set; use the read-only rdiff-backup server, as in 1.0.x
+        RHOST_SERVER_COMMAND="rdiff-backup server --restrict-mode read-only"
+    fi
+    # Determine if RHOST_SERVER_COMMAND contains anything but words of letters, digits and _ . / = + - separated by single spaces (no quotes, braces or shell metacharacters)
+    if [[ ! "${RHOST_SERVER_COMMAND}" =~ ^[A-Za-z0-9_./=+-]+( [A-Za-z0-9_./=+-]+)*$ ]]
+    then
+        # RHOST_SERVER_COMMAND is not valid; log
+        LEVEL="err" MESSAGE="RHOST_SERVER_COMMAND ${RHOST_SERVER_COMMAND} is not a valid command (letters, digits, _ . / = + - and single spaces only)." ozo-log
+        RETURN=1
+    fi
     # Determine if RSSHPORT is not a port number
     if [[ ! "${RSSHPORT}" =~ ^[0-9]{1,5}$ ]] || (( 10#${RSSHPORT} < 1 || 10#${RSSHPORT} > 65535 ))
     then
@@ -554,7 +567,7 @@ function ozo-validate-job {
     # Build the rdiff-backup selection options
     ozo-build-selection
     # Set the remote schema; the remote host's forced command (see the README) replaces the command at its end
-    REMOTE_SCHEMA="ssh -o BatchMode=yes -C -p ${RSSHPORT} {h} rdiff-backup server --restrict-mode read-only"
+    REMOTE_SCHEMA="ssh -o BatchMode=yes -C -p ${RSSHPORT} {h} ${RHOST_SERVER_COMMAND}"
     # Set directory for storing increments for this job
     RHOSTFQDN_INCREMENTS_DIR="${LMOUNTPOINT}/${LBACKUP_DIRNAME}/${RHOSTFQDN}"
     # Determine if creating the job directory fails
@@ -653,7 +666,7 @@ function ozo-program-loop {
                 for CONF in "${JOBS[@]}"
                 do
                     # Unset user-defined variables, and reset RAGE so one job's value can't leak into the next
-                    unset RHOSTUSER RHOSTFQDN RSSHPORT RHOST_INCLUDES RHOST_EXCLUDES
+                    unset RHOSTUSER RHOSTFQDN RSSHPORT RHOST_INCLUDES RHOST_EXCLUDES RHOST_SERVER_COMMAND
                     RAGE="${DEFAULT_RAGE}"
                     # Determine if the job configuration is safe to read
                     if ! ozo-check-config-file "${CONF}"
@@ -688,7 +701,7 @@ function ozo-program-loop {
                     fi
                 done
                 # Unset the user-defined variables of the last job
-                unset RHOSTUSER RHOSTFQDN RSSHPORT RHOST_INCLUDES RHOST_EXCLUDES
+                unset RHOSTUSER RHOSTFQDN RSSHPORT RHOST_INCLUDES RHOST_EXCLUDES RHOST_SERVER_COMMAND
                 # All jobs processed; determine if LUUID is unmounted
                 if ozo-umount-uuid
                 then

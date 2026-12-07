@@ -12,7 +12,7 @@ setup() {
 }
 
 load_job() {
-    unset RHOSTUSER RHOSTFQDN RSSHPORT RHOST_INCLUDES RHOST_EXCLUDES RAGE
+    unset RHOSTUSER RHOSTFQDN RSSHPORT RHOST_INCLUDES RHOST_EXCLUDES RHOST_SERVER_COMMAND RAGE
     # shellcheck source=/dev/null
     source "${LCONF_DIR}/host.conf"
 }

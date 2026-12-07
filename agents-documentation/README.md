@@ -24,7 +24,7 @@ Approved plans are kept in [plans/](plans/), named
 ## Other project docs
 
 - [../README.md](../README.md): installation, backup volume setup, configuration, cron and SSH setup.
-- [../CHANGELOG.md](../CHANGELOG.md): release history (1.0.0, 1.0.1, 1.0.2).
+- [../CHANGELOG.md](../CHANGELOG.md): release history (1.0.0, 1.0.1, 2.0.0).
 - [../ozo-rdiff-backup.sh](../ozo-rdiff-backup.sh): the script itself (installed to `/usr/sbin`).
 - [../ozo-rdiff-backup.spec](../ozo-rdiff-backup.spec): RPM spec; an identical copy lives in the `ozo-rpmbuild` repo under `SPECS/`.
 - [../ozo-rdiff-backup.conf](../ozo-rdiff-backup.conf): global settings (`/etc/ozo-rdiff-backup.conf`).
@@ -43,8 +43,8 @@ anyone new. Commela builds the credits in the repo's root README from this
 list, so keep it accurate and don't remove past contributors.
 
 - Claude (consultant): onboarding setup and coordination
-- Linny: Senior Server Engineer; onboarding plan, code review, test suites, 1.0.2 fixes and packaging
-- PaulBlart: security review (2026-12-06)
-- Lawra: licensing review (2026-12-06)
-- Commela: comments, README, SECURITY.md and credits (2026-12-06)
+- Linny: Senior Server Engineer; onboarding plan, code review, test suites, 2.0.0 fixes and packaging
+- PaulBlart: security review (2026-12-06); review of the non-root backup setup (2026-12-07)
+- Lawra: licensing review (2026-12-06); disclosure wording review of the rdiff-backup known issue (2026-12-07)
+- Commela: comments, README, SECURITY.md and credits (2026-12-06); documentation pass (2026-12-07)
 - Contesta: test audit (2026-12-06)

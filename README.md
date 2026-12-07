@@ -1,6 +1,6 @@
 # OZO Rdiff Backup Installation and Configuration
 
-> **Upgrading from 1.0.1 or earlier: check `RAGE` first.** Increment pruning never ran before version 1.0.2, so every increment ever made is still on the backup volume. From 1.0.2, each run removes increments older than `RAGE` days for each host, and **the first run after upgrading deletes the whole backlog beyond that age**. Before upgrading, set `RAGE` in every host's configuration file to the history you want to keep, and copy anything older that you need. See the [change log](CHANGELOG.md) for the other changes that affect existing installations.
+> **Upgrading from 1.0.1 or earlier: check `RAGE` first.** Increment pruning never ran before version 2.0.0, so every increment ever made is still on the backup volume. From 2.0.0, each run removes increments older than `RAGE` days for each host, and **the first run after upgrading deletes the whole backlog beyond that age**. Before upgrading, set `RAGE` in every host's configuration file to the history you want to keep, and copy anything older that you need. Version 2.0.0 marks a large reworking rather than a break: existing configurations keep working. See the [change log](CHANGELOG.md) for the other changes that affect existing installations.
 
 ## Overview
 OZO Rdiff Backup uses `rdiff-backup` to make incremental backups of remote Linux systems over SSH. It runs on one _rdiff-backup system_, which stores the backups on a dedicated volume; the systems it backs up are the _remote systems_. An incremental backup keeps a full copy of the latest state plus the changes (_increments_) needed to go back to earlier dates.
@@ -11,7 +11,7 @@ It's written for system administrators who back up Linux servers from an Enterpr
 
 ## Prerequisites
 * An _rdiff-backup system_ running AlmaLinux, Red Hat Enterprise Linux or Rocky Linux 9 or 10, with a partition (which can be on an external disk) to hold the backups.
-* One or more _remote systems_ with `rdiff-backup` 2.2 or later and an SSH server. Any Linux can be a remote system.
+* One or more _remote systems_ with `rdiff-backup` 2.2 or later and an SSH server. Any Linux can be a remote system. To back up through a non-root user instead of `root`, the remote system also needs `sudo` and `setpriv` from util-linux 2.36 or later (see [Back up as a non-root user](#back-up-as-a-non-root-user)).
 
 ## Installation
 To install this script on your rdiff-backup system, first register the One Zero One repository.
@@ -83,12 +83,13 @@ In `/etc/ozo-rdiff-backup.conf.d`, using `ozo-rdiff-remote-host.conf.example` as
 
 |Variable|Example value|Description|
 |--------|-------------|-----------|
-|RHOSTUSER|`root`|User that runs rdiff-backup on the remote system.|
+|RHOSTUSER|`root`|User the rdiff-backup system logs in as on the remote system: `root`, or a dedicated user set up as in [Back up as a non-root user](#back-up-as-a-non-root-user), such as `ozo-rdiff`.|
 |RHOSTFQDN|`"rdiff-host.example.com"`|Fully qualified domain name of the remote system.|
 |RSSHPORT|`22`|SSH port on the remote system. Optional; the default is 22.|
 |RHOST_INCLUDES|`"/srv/plex,/usr/lib/plexmediaserver"`|Comma-separated list of _additional_ directories to include for this remote system.|
 |RHOST_EXCLUDES|`"/var/lib/pgsql"`|Comma-separated list of _additional_ directories to exclude for this remote system.|
 |RAGE|`180`|How many days of history to keep. Increments older than this are removed after each backup. Required in each file unless `/etc/ozo-rdiff-backup.conf` sets a default `RAGE`.|
+|RHOST_SERVER_COMMAND|`"sudo -n /usr/local/libexec/ozo-rdiff-reader"`|Command that starts rdiff-backup's server on the remote system. Optional; the default is `rdiff-backup server --restrict-mode read-only`, which is right for `root`. Set it as in the example for a [non-root user](#back-up-as-a-non-root-user). Letters, digits, `_ . / = + -` and single spaces only.|
 
 Each remote system's backup is stored in `/srv/ozo-rdiff/backup/RHOSTFQDN` (with the default `LBACKUP_DIRNAME`).
 
@@ -98,6 +99,27 @@ Modify `/etc/cron.d/ozo-rdiff-backup` to suit your scheduling needs. The default
 ### Set up SSH
 The rdiff-backup system connects to each remote system as `RHOSTUSER` with an SSH key and no password. The key is made on the rdiff-backup system and installed on each remote system, limited so that it can only start a read-only rdiff-backup server.
 
+You can set up the login on each remote system in one of two ways:
+
+* **As `root`** (the steps below): the simpler option, with one line in `root`'s `authorized_keys`. The server runs as `root`. rdiff-backup's read-only mode keeps an honest rdiff-backup system from changing anything, but it doesn't stop a malicious client (see [Trust model](#trust-model)): whoever holds the key can run code as `root` on the remote system.
+* **As a dedicated non-root user**, described in [Back up as a non-root user](#back-up-as-a-non-root-user): the recommended option where the remote system has `sudo` and a recent `setpriv`, with a few more steps on each remote system. The server then holds no root privileges, and the kernel stops it from changing any file it doesn't own. It doesn't make the key harmless: whoever holds it can run code as that user and read every file, including credentials (SSH host keys, `root`'s SSH keys, Kerberos keytabs, database passwords) that may lead to more access.
+
+Either way, the backup reads every file on the remote system, including password hashes (`/etc/shadow`) and private keys, because that's what a full backup is. Whoever controls the rdiff-backup system's key can read them too, so protect the rdiff-backup system as the most sensitive system you have.
+
+#### Trust model
+> **Warning: in rdiff-backup 2.0.0 to 2.2.6, the rdiff-backup system and each remote system can run code on each other.** rdiff-backup's two ends exchange Python objects with `pickle`, and 2.2.6 unpickles whatever its peer sends before its read-only checks apply. This means:
+>
+> * **A compromised remote system can take over the rdiff-backup system.** An attacker with control of a remote system can run code as `root` on the rdiff-backup system at its next backup run, and from there reach every other remote system's key and backups. One compromised remote system can mean the whole fleet.
+> * **Whoever holds the rdiff-backup system's key can run code on each remote system:** as `root` with the `root` setup, or as `ozo-rdiff` (with the capability to read every file) with the non-root setup.
+>
+> Neither setup above prevents this; the non-root setup limits only the second case. rdiff-backup 2.2.7 (released 2026-10-20) says it adds a restricted unpickler that allows only expected classes, which would address both. That hasn't been verified for this tool yet, and 2.2.7 has reported compatibility problems (rdiff-backup issues #1131 and #1133). Once 2.2.7 or later has been checked to reject a malicious pickle, use it on the rdiff-backup system and every remote system. Until then, treat every remote system as able to attack the rdiff-backup system, and don't back up systems you trust less than the rdiff-backup system with it.
+>
+> To check which version you run: `rdiff-backup --version` on the rdiff-backup system and on each remote system. Until a fixed version is in place, back up only systems you trust as much as the rdiff-backup system, and consider a separate rdiff-backup system for each group of systems that trust each other.
+
+#### What the non-root user leaves out
+The non-root user's backups differ in one way: only `root` can read extended attributes in the `trusted.` namespace, so these backups leave them out. Ordinary Linux servers rarely rely on them. XFS reports its own copy of each file's access control list (ACL) there (`trusted.SGI_ACL_FILE`), but the ACL itself is still backed up through the normal ACL interface. GlusterFS bricks and some container storage do depend on `trusted.` attributes, so back them up as `root` or with their own tools.
+
+#### Set up the key and the `root` login
 On the _rdiff-backup system_ (as `root`), create a key if `root` doesn't have one yet, and show its public half:
 
 ```bash
@@ -141,6 +163,72 @@ rdiff-backup --api-version 201 --remote-schema "ssh -o BatchMode=yes -C -p 22 {h
 ```
 
 The script runs the same check at the start of each job.
+
+### Back up as a non-root user
+Instead of `root`, the rdiff-backup system can log in to a remote system as a dedicated user, here called `ozo-rdiff`. The user has no password and can't get a shell. Its key can run only one command through `sudo`: the `ozo-rdiff-reader` wrapper from this repository. The wrapper switches to `ozo-rdiff` with a single capability, `CAP_DAC_READ_SEARCH`, and starts the read-only rdiff-backup server. That capability lets the server read every file and list every directory, whatever their permissions, but not write to any file it doesn't own. `ozo-rdiff` owns no files at all: its home directory and key file belong to `root`, so code running as `ozo-rdiff` can't change its own key options or plant start-up files.
+
+Read [Trust model](#trust-model) first: this setup takes away root privileges, but not the key holder's ability to run code as `ozo-rdiff` and read everything. File owners, groups, modes, ACLs and extended attributes are recorded just as in a `root` backup, apart from `trusted.` attributes (see [What the non-root user leaves out](#what-the-non-root-user-leaves-out)), and restores put them back as before.
+
+The remote system needs `sudo`, `rdiff-backup` 2.2 or later in `/usr/bin`, and `setpriv` from util-linux 2.36 or later (AlmaLinux, Red Hat Enterprise Linux and Rocky Linux 9 or later; Debian 11 or later). Check the `setpriv` version with `setpriv --version`. Debian installs `sudo` only when no `root` password was set during installation; if it's missing, run `apt-get install sudo`.
+
+Create the key on the rdiff-backup system and fetch the remote system's host key exactly as in [Set up SSH](#set-up-ssh); only the remote system's side is different. On each _remote system_, as `root`:
+
+1. Create the user, and its home and `.ssh` directories owned by `root`. It needs a real shell, `/bin/sh`, because the SSH server runs the forced command through the user's shell; the forced command and `restrict` (step 4) still stop it from running anything else. The password field `*` means no password can ever match, while key logins still work. (A `!` lock can block key logins on systems whose SSH server doesn't use PAM, Pluggable Authentication Modules.) The read-only server doesn't need to write anywhere in its home.
+
+    ```bash
+    useradd --system --no-create-home --home-dir /var/lib/ozo-rdiff --shell /bin/sh ozo-rdiff
+    usermod -p '*' ozo-rdiff
+    install -d -o root -g root -m 0755 /var/lib/ozo-rdiff /var/lib/ozo-rdiff/.ssh
+    ```
+
+2. Install the wrapper, `ozo-rdiff-reader` from this repository or its release archive, owned by `root` so that `ozo-rdiff` can't change it. If you call the user something other than `ozo-rdiff`, change the two `ozo-rdiff` names after `--reuid=` and `--regid=` in the wrapper to match.
+
+    ```bash
+    install -o root -g root -m 0755 ozo-rdiff-reader /usr/local/libexec/ozo-rdiff-reader
+    ```
+
+3. Let `ozo-rdiff` run the wrapper, and nothing else, as `root` without a password. The `""` at the end means "with no arguments"; without it, `sudo` would allow any arguments. Check the file with `visudo` before putting it in place, because a broken file in `/etc/sudoers.d` can stop `sudo` working for everyone:
+
+    ```bash
+    printf '%s\n' 'ozo-rdiff ALL=(root) NOPASSWD: /usr/local/libexec/ozo-rdiff-reader ""' > /tmp/ozo-rdiff.sudoers
+    visudo -cf /tmp/ozo-rdiff.sudoers && install -o root -g root -m 0440 /tmp/ozo-rdiff.sudoers /etc/sudoers.d/ozo-rdiff
+    rm -f /tmp/ozo-rdiff.sudoers
+    ```
+
+4. Install the rdiff-backup system's public key for `ozo-rdiff`, on one line, where `192.0.2.10` is the rdiff-backup system's address. The forced command runs the wrapper whatever the rdiff-backup system asks for. The file belongs to `root` and is readable by everyone (it holds only a public key), so `ozo-rdiff` can read it but not change it; the SSH server accepts a key file and directories owned by `root`:
+
+    ```bash
+    printf '%s\n' 'restrict,from="192.0.2.10",command="sudo -n /usr/local/libexec/ozo-rdiff-reader" ssh-ed25519 AAAA... root@backup.example.com' > /var/lib/ozo-rdiff/.ssh/authorized_keys
+    chown root:root /var/lib/ozo-rdiff/.ssh/authorized_keys
+    chmod 0644 /var/lib/ozo-rdiff/.ssh/authorized_keys
+    ```
+
+    On a system with SELinux (AlmaLinux, Red Hat Enterprise Linux, Rocky Linux), also run `restorecon -R /var/lib/ozo-rdiff/.ssh`, so the SSH server is allowed to read the file.
+
+5. If this remote system was set up for `root` before, remove the rdiff-backup system's key line from `/root/.ssh/authorized_keys`.
+
+On the _rdiff-backup system_, set the user and the server command in the remote system's configuration file:
+
+```bash
+RHOSTUSER="ozo-rdiff"
+RHOST_SERVER_COMMAND="sudo -n /usr/local/libexec/ozo-rdiff-reader"
+```
+
+Then check the whole path from the rdiff-backup system, as `root`. It prints `Server OK` when the key, the host key, the sudo rule and the wrapper all work:
+
+```bash
+rdiff-backup --api-version 201 --remote-schema "ssh -o BatchMode=yes -C -p 22 {h} sudo -n /usr/local/libexec/ozo-rdiff-reader" test ozo-rdiff@rdiff-host.example.com::/
+```
+
+If it fails, look on the remote system with `journalctl -t sudo` (a refused `sudo` shows there) and `journalctl -u ssh` (Debian) or `journalctl -u sshd` (Enterprise Linux).
+
+> **Warning: a misconfigured non-root setup makes incomplete backups that report success.** If the server starts without the wrapper (for example, the forced command or `RHOST_SERVER_COMMAND` is wrong, or the sudo rule is missing and something else runs instead), it runs as a plain user, and rdiff-backup leaves out every file that user can't read, and drops them from the existing backup, **without reporting an error**. After the first backup, and after **every** change to the remote system's setup or the job's configuration file, check that the backup holds a file only `root` can read. With the volume mounted (see [Restore](#restore)), this must list the file, owned by `root`:
+>
+> ```bash
+> ls -l /srv/ozo-rdiff/backup/rdiff-host.example.com/etc/shadow
+> ```
+
+Backups made as `root` and as `ozo-rdiff` are the same format, so you can switch a remote system from one to the other without starting a new backup history.
 
 ## Usage
 ```bash
@@ -207,7 +295,7 @@ The tests use [Bats](https://github.com/bats-core/bats-core) with `bats-support`
     bats tests/unit
     ```
 
-* Integration tests run only when asked, as `root` on a disposable machine such as the OZO Linux Lab, never on a real backup server. They back up a real remote host over SSH, through the forced command above, onto a loop-device volume; run several backups at faked dates; check pruning and selection; and restore and compare files. `OZO_IT_REMOTE` names the remote host (default `ozo-lab-debian13`), which must accept an unrestricted `root` SSH login from this machine for setting up and cleaning up:
+* Integration tests run only when asked, as `root` on a disposable machine such as the OZO Linux Lab, never on a real backup server. They back up a real remote host over SSH, through the forced command above, onto a loop-device volume; run several backups at faked dates; check pruning and selection; and restore and compare files. A second file, `tests/integration/non-root-reader.bats`, sets up a temporary non-root user on the remote host as [Back up as a non-root user](#back-up-as-a-non-root-user) describes. It checks that the user's backup records the same files, owners, modes, ACLs and extended attributes as a `root` backup (apart from `trusted.` attributes), that the user can neither run commands nor write, and that the restore procedure works with its backups. `OZO_IT_REMOTE` names the remote host (default `ozo-lab-debian13`), which must accept an unrestricted `root` SSH login from this machine for setting up and cleaning up:
 
     ```bash
     OZO_RDIFF_INTEGRATION=1 bats tests/integration
@@ -241,4 +329,4 @@ This script is free software, released under the [GNU General Public License, ve
 Red Hat and Red Hat Enterprise Linux are trademarks or registered trademarks of Red Hat, Inc. or its subsidiaries in the United States and other countries. AlmaLinux is a trademark of the AlmaLinux OS Foundation. Rocky Linux is a trademark of the Rocky Enterprise Software Foundation. Debian is a registered trademark owned by Software in the Public Interest, Inc. MySQL is a registered trademark of Oracle and/or its affiliates. Linux® is the registered trademark of Linus Torvalds in the U.S. and other countries. Claude and Claude Code are trademarks of Anthropic. This project isn't affiliated with, sponsored by or endorsed by any of these organisations; their names are used only to identify the software that the script works with or was built with.
 
 ## Acknowledgements
-This project was developed with Claude (Anthropic) through Claude Code, working as a consultant alongside the agents Linny (Linux code review, fixes and tests), PaulBlart (security review), Lawra (licensing review), Commela (comments and documentation) and Contesta (test audit). The consultant and the agents are all Claude, run with different instructions. The maintainer, Andy Lievertz, directed and reviewed all of this work and remains responsible for it.
+This project was developed with Claude (Anthropic) through Claude Code, working as a consultant alongside the agents Linny (Linux code review, fixes, tests and the non-root backup setup), PaulBlart (security review), Lawra (licensing and disclosure review), Commela (comments and documentation) and Contesta (test audit). The consultant and the agents are all Claude, run with different instructions. The maintainer, Andy Lievertz, directed and reviewed all of this work and remains responsible for it.

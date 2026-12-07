@@ -1,5 +1,5 @@
 Name:      ozo-rdiff-backup
-Version:   1.0.2
+Version:   2.0.0
 Release:   1%{?dist}
 Summary:   Automates the use of rdiff-backup
 BuildArch: noarch
@@ -46,7 +46,9 @@ install -d -m 0700 %{buildroot}/srv/ozo-rdiff
 %dir %attr(0700,root,root) /srv/ozo-rdiff
 
 %changelog
-* Sun Dec 06 2026 One Zero One RPM Manager <repositories@onezeroone.dev> - 1.0.2-1
+* Mon Dec 07 2026 One Zero One RPM Manager <repositories@onezeroone.dev> - 2.0.0-1
+- New: back up a remote system as a non-root user that can read every file
+  but not write to them (RHOST_SERVER_COMMAND, ozo-rdiff-reader; see README).
 - Increment pruning now works: increments older than RAGE days are removed.
   The first run after upgrading removes the whole backlog; check RAGE first.
 - Fix include/exclude order so excludes such as /var/lib/mysql take effect.

@@ -31,12 +31,14 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` pending · `[-]` dropped
   and passing 2026-12-06 (Linny). Remaining: Contesta's audit and official
   run. Plan section 4.
 - [x] **M5: First development cycle (on `development`)**: done 2026-12-06 as
-  version 1.0.2 (D2, D3): every confirmed must fix and should fix and
+  version 1.0.2 (D2, D3; renumbered 1.1.0 by D5 and 2.0.0 by D7): every confirmed must fix and should fix and
   PaulBlart's this-cycle items; RB-7 proposed to the human. Originally: fix
   increment pruning, which never works today (the count is at most 1 and is
   compared to `RAGE` as a string), so the backup volume grows without limit.
   Check free space on live backup volumes as part of this. Asked for by the
   human 2026-12-04. Details: KNOWLEDGE.md and plan section 2.
+- [x] **M6: The human's 2026-12-07 decisions** (done 2026-12-07: log tag D4, RB-7 non-root reader D5 with PaulBlart's review, C1 deferred D6, renumbered 2.0.0 D7; Contesta Green and sound)
+- [ ] **M7: Release 2.0.0** (after the human's R1 decision and the upstream report; STATUS steps 1-3)
 
 ## Plan variants
 

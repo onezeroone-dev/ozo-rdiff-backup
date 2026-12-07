@@ -12,13 +12,20 @@ Line numbers refer to `ozo-rdiff-backup.sh` version 1.0.1 as read on 2026-12-04.
 - **Tests (2026-12-06):** run on a Linux machine with `bats`, `bats-support`,
   `bats-assert` and `shellcheck` (the OZO Linux Lab VMs have them; sync with
   `sh ~/Git/Orchestrator/claude/labs/ozo-lab-sync.sh ~/Git/Orchestrator/ozo-rdiff-backup ozo-lab-alma10`):
-  - Unit (no root, network or block devices): `bats tests/unit` (82, of
-    which 10 in `rpmbuild.bats` test `ozo-rpmbuild.sh` with stubs). Without
-    `shellcheck` the three `shellcheck.bats` tests fail (they don't skip).
+  - Unit (no root, network or block devices): `bats tests/unit` (90 since
+    2.0.0, of which 10 in `rpmbuild.bats` test `ozo-rpmbuild.sh` with stubs
+    and 7 in `server-command.bats` test `RHOST_SERVER_COMMAND` and the
+    wrapper). Without `shellcheck` the four `shellcheck.bats` tests fail
+    (they don't skip).
     `stub_stat_owner UID FILE` (`test_helper.bash`) fakes a file's owner for
     the "not owned by root" check, which otherwise accepts the running user.
   - Integration (root, lab only; adds and removes one forced-command key on
-    the remote): `OZO_RDIFF_INTEGRATION=1 bats tests/integration` (11);
+    the remote): `OZO_RDIFF_INTEGRATION=1 bats tests/integration` (22: 11 in
+    `backup-restore.bats`, 11 in `non-root-reader.bats`, which also adds and
+    removes a user `ozotest-rb-it-<id>`, its wrapper in `/usr/local/libexec`
+    and its `/etc/sudoers.d` file on the remote; the remote needs `sudo`,
+    `setpriv`, `setfacl` and `setfattr`, and `getfacl`/`getfattr` are needed
+    on both ends);
     `OZO_IT_REMOTE` picks the remote (default `ozo-lab-debian13`; use
     `ozo-lab-alma10` when running on Debian). Opted in but not root: every
     test fails (not skips). Run the whole file, never `-f`: the tests share
@@ -55,7 +62,7 @@ Line numbers refer to `ozo-rdiff-backup.sh` version 1.0.1 as read on 2026-12-04.
   the distribution (EPEL on EL). **Verified**: README.
 - Build: `bash ozo-rpmbuild.sh` on an EL build host with `/srv/rpmbuild`
   (or `OZO_RPMBUILD_TOPDIR`), `rpmlint`, `rpmbuild` and a signing key. Since
-  1.0.2 it finds its files next to itself, reads the EL release and dist from
+  2.0.0 it finds its files next to itself, reads the EL release and dist from
   `rpm -E`, refuses a spec/script version mismatch, and lints the binary RPM
   with `ozo-rdiff-backup.rpmlintrc` before signing. **Verified** (EL10 lab,
   EL9 container) 2026-12-06. (1.0.1 hard-coded `OSRELE=10`.)
@@ -94,7 +101,7 @@ Line numbers refer to `ozo-rdiff-backup.sh` version 1.0.1 as read on 2026-12-04.
 
 - Selection is first-match: `--include /var` before `--exclude
   /var/lib/mysql` backs up `/var/lib/mysql`. An include deeper than an
-  exclude works (`--include /var/www --exclude /var`). 1.0.2 sorts options
+  exclude works (`--include /var/www --exclude /var`). 2.0.0 sorts options
   deepest first, exclude before include on ties. **Verified.**
 - `--force` is a global option: `rdiff-backup --force remove increments ...`;
   after the action it's "unrecognized arguments". **Verified.**
@@ -122,12 +129,12 @@ Line numbers refer to `ozo-rdiff-backup.sh` version 1.0.1 as read on 2026-12-04.
 
 ## Pitfalls and fixes
 
-Found by reading on 2026-12-04; all confirmed and fixed in 1.0.2 (see
+Found by reading on 2026-12-04; all confirmed and fixed in 2.0.0 (then numbered 1.0.2; see
 [REVIEW-2026-12-06-CODE.md](REVIEW-2026-12-06-CODE.md)). Kept as history.
 
 - **Pitfall for future edits:** don't feed the job list to a `while read`
   loop on stdin: `ssh` and `rdiff-backup` read stdin and swallow the
-  remaining jobs. 1.0.2 uses `mapfile` and runs every tool with
+  remaining jobs. 2.0.0 uses `mapfile` and runs every tool with
   `< /dev/null` (`ozo-run`). A unit test guards it.
 - Python `open(...).write` on Windows writes CRLF unless `newline=''` is
   given; it hit two test files this cycle (caught by the lab sync's CR
@@ -163,6 +170,91 @@ Found by reading on 2026-12-04; all confirmed and fixed in 1.0.2 (see
 - README says job files go in `/etc/rdiff-backup.conf.d` (README line 60); the
   script reads `/etc/ozo-rdiff-backup.conf.d`. **Verified**.
 
+## Non-root reader (RB-7, lab trial 2026-12-07)
+
+Lab: backup server `ozo-lab-alma10`, remote `ozo-lab-debian13` (ext4), and
+the reverse (remote AlmaLinux 10, XFS, SELinux enforcing); rdiff-backup 2.2.6
+at both ends; root and non-root backups of the same tree compared through
+the metadata files (`mirror_metadata`, `access_control_lists`,
+`extended_attributes`) and `diff -r` of the mirrors.
+
+- **What B does and doesn't protect (PaulBlart R2, 2026-12-07):** the server
+  holds no root privileges and the kernel stops it changing files it
+  doesn't own (it owns none). It does **not** stop whoever holds the backup
+  key from running code as the reader user (R1) and reading everything,
+  including credentials (host keys, root's SSH keys, keytabs, database
+  passwords) that may lead to more. rdiff-backup's restrict mode does not
+  stop a malicious client in either setup.
+- **R1, rdiff-backup 2.2.6 unpickles peer data (PaulBlart, High, upstream,
+  pending the human):** `pickle.loads` on whatever the peer sends
+  (`rdiff_backup/connection.py:318,345,350,356` in 2.2.6, Debian 13 and EPEL
+  2.2.6-17.el10_3), before restrict-mode checks. Proven in the lab by
+  PaulBlart both ways: a remote's forced-command target gets root code
+  execution on the backup server at the next run; the backup key holder
+  gets code execution on the remote (root, or the reader user with
+  CAP_DAC_READ_SEARCH). **Affected range Verified** (PaulBlart, 2026-12-07,
+  reading `connection.py` at each tag): v2.0.0, v2.0.5, v2.2.0, v2.2.5 and
+  v2.2.6 all call unrestricted `pickle.loads`; 1.x not checked. 2.2.7
+  (2026-10-20) routes the same calls through `RestrictedUnpickler`; its logic
+  run on its own refused the `__reduce__` payload (`posix.system not
+  allowed`), but no end-to-end 2.2.7 session was tested and the allow-list
+  wasn't audited for gadget chains; interoperability bugs #1131, #1133 are
+  open. Private upstream report drafted for the human to send:
+  `~/Git/Orchestrator/claude/global-projects/ozo-systems-automation/private/rdiff-backup-upstream-report.md`
+  (private repo; never copy the proof of concept into this public repo).
+- **R3 (2026-12-07):** the reader user's home, `.ssh` and `authorized_keys`
+  are root:root 0755/0755/0644 (`useradd --no-create-home`, then
+  `install -d -o root`), and the wrapper sets `PYTHONNOUSERSITE=1` through
+  `/usr/bin/env` *after* `setpriv --reset-env` (which clears the
+  environment, leaving only HOME, LOGNAME, PATH, SHELL, USER: **Verified**
+  on Debian 13). sshd `StrictModes yes` (both VMs) accepts the root-owned
+  files, and the read-only server needs no writable home: **Verified** by
+  the integration suite (backups succeed in both directions). The integration
+  test "can't change its own key line" fails with the old user-owned steps.
+- **Two designs tried.** (A) forced command `sudo -n <wrapper>`, the wrapper
+  execs `rdiff-backup server --restrict-mode read-only` as root. (B) the same,
+  but the wrapper runs `setpriv --reuid --regid --clear-groups --reset-env
+  --inh-caps/--ambient-caps/--bounding-set=-all,+dac_read_search
+  --no-new-privs`. A: identical to a root backup (it is root). B: identical
+  content, owners, modes, sizes, checksums, hard links, POSIX ACLs, `user.`
+  and `security.` xattrs (file capabilities too); **only `trusted.` xattrs
+  are missing** (the kernel needs CAP_SYS_ADMIN to list or read them). On
+  XFS, root also sees `trusted.SGI_ACL_FILE`/`SGI_ACL_DEFAULT`, XFS's raw copy
+  of POSIX ACLs that are captured anyway. **Verified.** B chosen (ships as
+  `ozo-rdiff-reader`); A adds little over the root login because the server
+  is still full root. Considered, not tried: pam_cap ambient caps for the
+  login (sshd PAM edits; the cap goes to the whole session); recursive ACLs
+  or groups (change the data, miss new files).
+- B's process: CapEff, CapAmb, CapBnd `0000000000000004`, NoNewPrivs 1;
+  reads `/etc/shadow`, lists mode-0000 directories; can't create, touch or
+  chmod root-owned files. **Verified** (integration).
+- rdiff-backup as a non-root source chmods only files it owns
+  (`backup.py`: `chmod 0o400` only when `isowner()`), so B changes nothing
+  on the remote. **Verified** (code; no metadata diffs).
+- **Pitfall:** a non-root reader started *without* the wrapper (plain
+  `rdiff-backup server`) skips every file it can't read and the backup still
+  **exits 0**; files already in the mirror are dropped from it. Seen with
+  1.0.2 against a key line without `command=` (the last
+  `non-root-reader.bats` test, run on the old script). The README tells
+  operators to check that `etc/shadow` is in the backup. **Verified.**
+- `RHOST_SERVER_COMMAND` is ignored when the key has a forced command (sshd
+  runs `command=` instead), so 1.0.2 already worked with the forced-command
+  wrapper: all of `non-root-reader.bats` passed on 1.0.2 except the
+  no-forced-command test. The setting is defence in depth and states intent;
+  the unit tests for it fail on 1.0.2. **Verified.**
+- sshd runs a forced command through the user's login shell, so the user
+  needs `/bin/sh`, not `nologin`. Password `*` rather than `!`, so key logins
+  work on sshd without PAM (**Inferred** from sshd's locked-account check;
+  the lab uses PAM). In sudoers, a command with no arguments listed allows
+  *any* arguments; `""` allows none (**Verified**: `--version` refused).
+  `install -d` of `.ssh` under `/var/lib/<user>` got `ssh_home_t` on
+  AlmaLinux 10 (`restorecon` kept in the README anyway). Debian 13's
+  `Defaults use_pty` doesn't matter here (no terminal). **Verified.**
+- `setpriv --reset-env` needs util-linux 2.36 (EL9 has 2.37, Debian 11
+  2.36.1); ambient capabilities need kernel 4.3. **Inferred**; lab has
+  2.40.2 (Alma) and 2.41.5 (Debian). EL8 (2.32) would need the wrapper
+  without `--reset-env`; untested.
+
 ## Developed expertise
 
 - Trust model: root on the backup server holds a key that can run a read-only
@@ -177,7 +269,7 @@ Found by reading on 2026-12-04; all confirmed and fixed in 1.0.2 (see
 
 ## Hypotheses to test
 
-Both settled 2026-12-06 (true; fixed in 1.0.2). Kept as history.
+Both settled 2026-12-06 (true; fixed in 2.0.0, then numbered 1.0.2). Kept as history.
 
 - With rdiff-backup's first-match selection, `--include /var` before
   `--exclude /var/lib/mysql` means `/var/lib/mysql` **is** backed up, and any

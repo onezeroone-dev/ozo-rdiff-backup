@@ -12,7 +12,7 @@ setup() {
 
 backup_call() {
     write_job host "$@"
-    unset RHOSTUSER RHOSTFQDN RSSHPORT RHOST_INCLUDES RHOST_EXCLUDES RAGE
+    unset RHOSTUSER RHOSTFQDN RSSHPORT RHOST_INCLUDES RHOST_EXCLUDES RHOST_SERVER_COMMAND RAGE
     # shellcheck source=/dev/null
     source "${LCONF_DIR}/host.conf"
     ozo-validate-job

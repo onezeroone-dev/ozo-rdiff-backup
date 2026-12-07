@@ -176,7 +176,7 @@ their status is at the end.
 | RB-4 | **Fixed** | M1, M4. |
 | RB-5 | **Fixed** | `ozo-check-config-file`: regular file, owner root (or the running user, for tests), not group/other-writable; refused files are logged and the run exits 1; `%dir 0750` conf.d; `RAGE` reset per job. A `KEY=value` parser instead of `source` is a design change, not done. |
 | RB-6 | **Fixed** | Arrays and quoting throughout; `RHOSTFQDN` `^[A-Za-z0-9_]([A-Za-z0-9_.-]*[A-Za-z0-9_])?$` without `..`; `RHOSTUSER`; `RSSHPORT` 1-65535; `RAGE` positive integer. No `set -f` needed: `read -a` and arrays never glob. |
-| RB-7 | **Proposal for the human** | See below. |
+| RB-7 | **Done (D5, 2026-12-07, 1.1.0)** | Proposal below; built as the `ozo-rdiff-reader` wrapper and `RHOST_SERVER_COMMAND`. See KNOWLEDGE.md, "Non-root reader". |
 | C-1 | **Fixed** | S10 (`mktemp -d`; no `git archive`, because the human builds from an extracted tarball). |
 | C-3 | **Fixed** | S9. |
 
