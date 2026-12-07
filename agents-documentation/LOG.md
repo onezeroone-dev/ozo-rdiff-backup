@@ -2,6 +2,13 @@
 
 Newest first. Use 3–6 lines per session.
 
+## 2026-12-07 (the human's cross-repo decisions)
+
+Agents: the consultant (changes, commits), Contesta (audit and official run).
+
+- The human decided: rename the log tags, refuse unsafe configuration files in every tool, and say "no Debian package yet". The log tag is now `ozo-rdiff-backup` (D4); `journalctl -t` finds it; README, CHANGELOG and spec updated.
+- New unit test fails on the previous code. Contesta: units 82/82 on AlmaLinux 10 and Debian 13, journal-reading integration tests rerun; **Green and sound**.
+
 ## 2026-12-06 (development cycle to 1.0.2; consultant's handoff)
 
 Agents: the consultant (coordination, commits), Linny (lab set-up, review, tests, fixes), PaulBlart (security review), Lawra (licence review), Commela (docs pass), Contesta (test audit and final run).

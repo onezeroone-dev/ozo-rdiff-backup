@@ -54,6 +54,7 @@ install -d -m 0700 %{buildroot}/srv/ozo-rdiff
   directories (mode 0700), so local users can't read backups or run copied
   setuid programs.
 - Security: refuse configuration files not owned by root or writable by others.
+- System log tag is now ozo-rdiff-backup (journalctl -t finds it).
 - Security: the README's authorized_keys line now adds
   restrict,from="<backup server address>"; update it on each remote host,
   because upgrading the package doesn't change it.

@@ -118,8 +118,8 @@ teardown() {
 }
 
 @test "the journal shows six successful runs, none with errors, and the fsck-day check" {
-    # The tag has a space, so syslog keeps it in the message rather than as the identifier
-    run journalctl -q --since "${START}" -o cat -g "^OZO Rdiff-Backup: "
+    # The tag has no spaces, so journalctl -t finds the messages
+    run journalctl -q --since "${START}" -o cat -t ozo-rdiff-backup
     # Five runs in "four daily runs ... and one now" and one in "left mounted"
     [[ "$(grep -c -F "Rdiff-Backup finished with success." <<< "${output}")" -eq 6 ]]
     assert_output --partial "Checking ext4 filesystem"

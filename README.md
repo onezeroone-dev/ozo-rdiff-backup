@@ -151,11 +151,13 @@ The script takes no arguments; cron runs it as described in [Configure cron](#co
 
 The exit status is 0 when every backup succeeds and 1 on any failure, including a missing or unsafe configuration file and another run holding the lock.
 
-Messages go to the system log with facility `local0` and the tag `OZO Rdiff-Backup`, along with the output of the tools the script runs. Because the tag contains a space, `journalctl -t` doesn't find these messages; search the message text instead:
+Messages go to the system log with facility `local0` and the tag `ozo-rdiff-backup`, along with the output of the tools the script runs. Find them with `journalctl -t`:
 
 ```bash
-journalctl -g "OZO Rdiff-Backup" --since today
+journalctl -t ozo-rdiff-backup --since today
 ```
+
+Versions 1.0.1 and earlier used the tag `OZO Rdiff-Backup`, which `journalctl -t` can't find because of the space; if your monitoring searches for it, change it to `ozo-rdiff-backup`.
 
 ## Restore
 Restore as `root` on the rdiff-backup system, into the restore directory, and then copy the files back to the remote system. Don't restore while a backup might start: the script's lock doesn't cover commands you run by hand.
@@ -191,7 +193,7 @@ Restored files keep their original owners and permissions, because rdiff-backup 
 A backup that fails silently is found only when you need it. Look for errors from the last day:
 
 ```bash
-journalctl -g "OZO Rdiff-Backup" -p err --since yesterday
+journalctl -t ozo-rdiff-backup -p err --since yesterday
 ```
 
 A run that failed logs `Rdiff-Backup finished with errors.` Your monitoring system can alert on that line, or on the exit status if it runs the script itself. Watch the free space on the backup volume too; increments grow with every change on the remote systems until they are older than `RAGE` days.

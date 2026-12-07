@@ -12,7 +12,7 @@ Line numbers refer to `ozo-rdiff-backup.sh` version 1.0.1 as read on 2026-12-04.
 - **Tests (2026-12-06):** run on a Linux machine with `bats`, `bats-support`,
   `bats-assert` and `shellcheck` (the OZO Linux Lab VMs have them; sync with
   `sh ~/Git/Orchestrator/claude/labs/ozo-lab-sync.sh ~/Git/Orchestrator/ozo-rdiff-backup ozo-lab-alma10`):
-  - Unit (no root, network or block devices): `bats tests/unit` (81, of
+  - Unit (no root, network or block devices): `bats tests/unit` (82, of
     which 10 in `rpmbuild.bats` test `ozo-rpmbuild.sh` with stubs). Without
     `shellcheck` the three `shellcheck.bats` tests fail (they don't skip).
     `stub_stat_owner UID FILE` (`test_helper.bash`) fakes a file's owner for
@@ -83,7 +83,7 @@ Line numbers refer to `ozo-rdiff-backup.sh` version 1.0.1 as read on 2026-12-04.
 - Selection: includes and excludes are built from comma lists into
   `--include A --include B ... --exclude / --exclude X` (lines 229–245).
   **Verified** (code).
-- Logging: `logger -p local0.<level> -t "OZO Rdiff-Backup"`, messages prefixed
+- Logging: `logger -p local0.<level> -t ozo-rdiff-backup` (D4, 2026-12-07), messages prefixed
   with the host FQDN. **Verified**: lines 24–34.
 - RPM: `Requires: bash` only; `/etc/ozo-rdiff-backup.conf` and the cron file
   are `%config(noreplace)`; `/srv/ozo-rdiff` is created in `%post` with
@@ -112,9 +112,10 @@ Line numbers refer to `ozo-rdiff-backup.sh` version 1.0.1 as read on 2026-12-04.
   (often 1); list a file inside to see its history. **Verified.**
 - The per-host mirror directory gets the remote `/`'s mode (0755) whatever
   the local umask; only its 0700 parents keep local users out. **Verified.**
-- `logger -t "OZO Rdiff-Backup"`: the space ends the syslog identifier, so
-  `journalctl -t` doesn't find these lines; use `journalctl -g '^OZO
-  Rdiff-Backup: '`. **Verified.**
+- 1.0.1 and earlier used `logger -t "OZO Rdiff-Backup"`: the space ends the
+  syslog identifier, so `journalctl -t` didn't find the lines. **Verified.**
+  Renamed to `ozo-rdiff-backup` in D4; `journalctl -t ozo-rdiff-backup` works
+  (the integration journal test uses it).
 - rpmlint 1.11 (EL9) has `--file` but not `-r` or `--ignore-unused-rpmlintrc`,
   wants `Requires: cron` (nothing on EL provides it); rpmlint 2.8 (EL10)
   wants `Requires: crontabs` and errors on unused filters. **Verified.**

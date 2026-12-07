@@ -1,6 +1,6 @@
 # Status: resume here
 
-Last handoff: 2026-12-06
+Last handoff: 2026-12-07
 
 Version **1.0.2** is finished on `development`, not merged or released. The
 2026-12-06 cycle (decisions D2 and D3) did the M2 review, fixed every
@@ -21,6 +21,11 @@ both directions between the lab VMs (backup, pruning, selection, restore);
 package test 18/18 on EL10 and EL9 (1.0.1 → 1.0.2). Commands: README
 "Testing" and KNOWLEDGE.md.
 
+**2026-12-07 (the human's decisions):** log tag renamed to `ozo-rdiff-backup` (D4).
+Unit suites rerun on AlmaLinux 10 and Debian 13 (all pass; the new tests
+fail on the previous code); journal-reading integration tests rerun on the
+lab. Contesta audited and reran them: **Green and sound**.
+
 ## Blocker
 
 None. Release waits on the human (step 2).
@@ -28,9 +33,8 @@ None. Release waits on the human (step 2).
 ## Next steps
 
 1. **The human:** decide RB-7 (a non-root reader on the remotes; proposal in
-   the code review, unverified), C1 (systemd timer) and C2 (the log tag; its
-   space means `journalctl -t` never matched, the README documents
-   `journalctl -g`).
+   the code review, unverified) and C1 (systemd timer). C2 (the log tag) is
+   done: D4.
 2. **Release:** run `merge-release` (1.0.2). Then copy the spec to
    `~/Git/Orchestrator/ozo-rpmbuild/SPECS/` and build on both RPMBuild hosts
    with `bash ozo-rpmbuild.sh` (first run of the rewritten script and its

@@ -49,10 +49,10 @@ common_setup() {
     : > "${STUB_DIR}/log"
     export STUB_DIR
 
-    # logger: record the message (last argument) with its priority
+    # logger: record the message (last argument) with its priority, and its tag in tags
     cat > "${STUB_DIR}/bin/logger" <<'STUB'
 #!/bin/bash
-prio=""; while [[ $# -gt 1 ]]; do case "$1" in -p) prio="$2"; shift 2;; -t) shift 2;; --) shift;; *) shift;; esac; done
+prio=""; while [[ $# -gt 1 ]]; do case "$1" in -p) prio="$2"; shift 2;; -t) printf '%s\n' "$2" >> "${STUB_DIR}/tags"; shift 2;; --) shift;; *) shift;; esac; done
 printf '%s %s\n' "${prio}" "$1" >> "${STUB_DIR}/log"
 STUB
     chmod +x "${STUB_DIR}/bin/logger"

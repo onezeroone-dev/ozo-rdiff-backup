@@ -19,6 +19,14 @@ setup() {
     [[ ! -f "${STUB_DIR}/mounted" ]]
 }
 
+@test "every message is logged with the tag ozo-rdiff-backup, which journalctl -t can find (1.0.x tag had a space)" {
+    run bash "${SCRIPT}"
+    assert_success
+    [[ -s "${STUB_DIR}/tags" ]]
+    run sort -u "${STUB_DIR}/tags"
+    assert_output "ozo-rdiff-backup"
+}
+
 @test "a missing main configuration exits 1" {
     rm -f -- "${CONFIGURATION:?}"
     run bash "${SCRIPT}"

@@ -35,7 +35,7 @@ function ozo-log {
     if [[ -n "${MESSAGE}" ]]
     then
         # Message is not null; log the MESSAGE with LEVEL
-        logger -p "local0.${LEVEL}" -t "OZO Rdiff-Backup" -- "${MESSAGE}"
+        logger -p "local0.${LEVEL}" -t "ozo-rdiff-backup" -- "${MESSAGE}"
     fi
 }
 

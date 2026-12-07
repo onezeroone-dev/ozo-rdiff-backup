@@ -41,3 +41,17 @@ supersedes the old one, and note that in the old entry.
 - **Why:** Decided by the human on 2026-12-06: the documented behaviour is the
   intent, and there are no live deployments.
 - **Revisit if:** A live deployment turns up before the release.
+
+## D4: Log tag `ozo-rdiff-backup` instead of `OZO Rdiff-Backup` (2026-12-07)
+
+- **Decision:** The syslog tag is the package name, `ozo-rdiff-backup`. Message texts
+  are unchanged.
+- **Alternatives:** Keep the old tag and document `journalctl -g` (the
+  2026-12-06 state).
+- **Why:** Decided by the human on 2026-12-07, for all four OZO Systems
+  Automation tools. The old tag contains a space, so journald never set
+  `SYSLOG_IDENTIFIER` and `journalctl -t` could never find the messages.
+  No live deployments exist, so no operator filters break; the CHANGELOG
+  and README still tell operators to update searches for the old tag.
+  Folded into the unreleased version on `development`.
+- **Revisit if:** Never expected; a further rename would break filters.
