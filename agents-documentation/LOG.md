@@ -2,6 +2,13 @@
 
 Newest first. Use 3–6 lines per session.
 
+## 2026-12-07 (release 2.0.0)
+
+Agents: the consultant (merge-release).
+
+- Squash-merged PR #4 into `main` (bd76fe1) and released [v2.0.0](https://github.com/onezeroone-dev/ozo-rdiff-backup/releases/tag/v2.0.0), approved by the human. `development` rebuilt from the new `main`.
+- Next: build the RPMs on both RPMBuild hosts (STATUS).
+
 ## 2026-12-07, later (the human's answers to the open questions; consultant's handoff)
 
 Agents: the consultant (coordination, commits, package reruns), Linny (RB-7, R1-R4 fixes), PaulBlart (RB-7 review; found R1 in rdiff-backup itself), Lawra (disclosure check), Commela (docs pass, 2.0.0 renumbering), Contesta (audit and official run).

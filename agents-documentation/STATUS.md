@@ -2,7 +2,7 @@
 
 Last handoff: 2026-12-07
 
-Version **2.0.0** is finished on `development`, not merged or released. It
+Version **2.0.0** was released on 2026-12-07 ([v2.0.0](https://github.com/onezeroone-dev/ozo-rdiff-backup/releases/tag/v2.0.0); PR #4, bd76fe1). It
 was prepared as 1.0.2, then 1.1.0 for RB-7's new setting; the human
 renumbered it 2.0.0 on 2026-12-07 (D7). Existing configurations keep
 working.
@@ -36,7 +36,7 @@ After the renumbering: units 90/90 on both VMs (Linny), package test passes
 
 ## Blocker
 
-None. Release waits on the human (steps 1 and 2).
+None. The RPM build waits on the human (steps 1 and 2).
 
 ## Next steps
 
@@ -49,11 +49,10 @@ None. Release waits on the human (steps 1 and 2).
 2. **Decided by the human (D8, 2026-12-07):** R1 accepted with the
    documentation; no script-side `etc/shadow` check; the `trusted.*` gap is
    acceptable.
-3. **Release:** run `merge-release` (2.0.0), then build on both RPMBuild
-   hosts with `bash ozo-rpmbuild.sh` (first real signing run: watch it).
-   Release notes: CHANGELOG's security paragraph; operators add
-   `restrict,from=` to each remote's `authorized_keys` by hand. Optional
-   after release: a GHSA for 1.0.x's own weaknesses (Lawra).
+3. **Build the RPMs:** download and extract the v2.0.0 release tarball on
+   each RPMBuild host (EL9 and EL10) and run `bash ozo-rpmbuild.sh` (first real
+   run of the rewritten script and its signing path: watch the first one).
+   Copy the spec to `~/Git/Orchestrator/ozo-rpmbuild/SPECS/`.
 
 ## Done but unverified
 
