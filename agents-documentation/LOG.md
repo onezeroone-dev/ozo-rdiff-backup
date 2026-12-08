@@ -2,6 +2,13 @@
 
 Newest first. Use 3–6 lines per session.
 
+## 2026-12-07 (release 2.0.1)
+
+Agents: the consultant (merge-release).
+
+- Squash-merged PR #5 into `main` (05f2aba) and released [v2.0.1](https://github.com/onezeroone-dev/ozo-rdiff-backup/releases/tag/v2.0.1), approved by the human. `development` rebuilt from the new `main`.
+- Next: the human builds the RPMs on both RPMBuild VMs (STATUS step 1).
+
 ## 2026-12-07 (2.0.1: rpmlint doc-directory fix)
 
 Agents: the consultant (coordination, docs), Linny (diagnosis, fix, regression test), Commela (wording), Contesta (official run and audit).

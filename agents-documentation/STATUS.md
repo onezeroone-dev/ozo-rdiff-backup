@@ -34,8 +34,8 @@ None.
 
 ## Next steps
 
-1. **Release 2.0.1** with the `merge-release` skill (the human asked for it
-   on 2026-12-07). Then the human, on each RPMBuild VM (EL9 and EL10):
+1. **Build the RPMs.** 2.0.1 was released on 2026-12-07
+   ([v2.0.1](https://github.com/onezeroone-dev/ozo-rdiff-backup/releases/tag/v2.0.1), PR #5). The human, on each RPMBuild VM (EL9 and EL10):
    pull `main` and run `./ozo-rpmbuild.sh` from the clone. **That is the
    human's build process; they don't build from a release tarball.** Watch
    the first signed build.
