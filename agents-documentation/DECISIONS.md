@@ -85,7 +85,7 @@ supersedes the old one, and note that in the old entry.
   the backup server's key can run code as the reader user (see R1 below)
   and read everything, including credentials (host keys, root's SSH keys,
   keytabs, database passwords) that may lead to more access.
-- **R1 (PaulBlart, High, upstream; pending the human, not accepted):**
+- **R1 (PaulBlart, High, upstream; accepted by the human with documentation on 2026-12-07, D8):**
   rdiff-backup 2.2.6 (Debian 13; EPEL 2.2.6-17.el10_3) runs `pickle.loads`
   on whatever its peer sends (`rdiff_backup/connection.py:318,345,350,356`)
   before restrict-mode checks. PaulBlart showed in the lab: (A) whoever
@@ -136,3 +136,21 @@ supersedes the old one, and note that in the old entry.
   working, so operators aren't alarmed.
 - **Revisit if:** Never expected for this release; later releases go back to
   the patch and minor rules.
+
+## D8: R1 accepted with documentation; no shadow check; trusted.* gap accepted (2026-12-07)
+
+- **Decision (the human, 2026-12-07):**
+  - **R1 accepted:** rdiff-backup 2.0.0 to 2.2.6 unpickling peer data is
+    an accepted risk, covered by the README "Trust model" warning and
+    SECURITY.md. Upstream is told privately (global project STATUS).
+  - **R4:** no script-side check. A run stays successful even if
+    `/etc/shadow` isn't in the backup; the README's warning to check
+    `etc/shadow` after the first backup and after every change stays.
+  - **RB-7's `trusted.*` gap is acceptable** for a full backup.
+- **Alternatives:** require rdiff-backup 2.2.7 or later (not verified end
+  to end, open interoperability bugs); fail a run whose backup of `/etc`
+  lacks `etc/shadow`; design A (full root behind read-only mode).
+- **Why:** the human's call; only the human can accept a risk.
+- **Revisit if:** rdiff-backup 2.2.7 or later reaches Debian and EPEL, or is
+  verified end to end (then recommend it at both ends); or a silent partial
+  backup is ever found in practice.

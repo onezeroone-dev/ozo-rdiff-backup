@@ -21,7 +21,7 @@ working.
   `trusted.*` xattrs. C1 (systemd timer) deferred (D6).
 - **PaulBlart's review of RB-7:** design sound; R2 (overclaiming wording),
   R3 (root-owned key files, `PYTHONNOUSERSITE`) and R4 (README warning) fixed.
-  **R1, High, upstream and pending the human:** rdiff-backup 2.0.0 to 2.2.6
+  **R1, High, upstream; accepted by the human with documentation (D8):** rdiff-backup 2.0.0 to 2.2.6
   unpickles whatever its peer sends, so a compromised remote can run code as
   root on the backup server, and the key holder can run code on the remote.
   Documented in the README "Trust model" and SECURITY.md (Lawra checked the
@@ -46,11 +46,9 @@ None. Release waits on the human (steps 1 and 2).
    Draft: `~/Git/Orchestrator/claude/global-projects/ozo-systems-automation/private/rdiff-backup-upstream-report.md`
    (and `.json` for `gh api -X POST repos/rdiff-backup/rdiff-backup/security-advisories/reports --input ...`).
    It asks them for a GHSA and a CVE so Debian and EPEL backport 2.2.7's fix.
-2. **The human decides:** R1 (accept and document, or require rdiff-backup
-   2.2.7 or later once verified end to end); R4 script-side check (fail a run
-   whose backup of `/etc` lacks `etc/shadow`: a new error); whether the
-   `trusted.*` gap meets "entire filesystem" (design A, full root behind
-   read-only mode, is the complete fallback).
+2. **Decided by the human (D8, 2026-12-07):** R1 accepted with the
+   documentation; no script-side `etc/shadow` check; the `trusted.*` gap is
+   acceptable.
 3. **Release:** run `merge-release` (2.0.0), then build on both RPMBuild
    hosts with `bash ozo-rpmbuild.sh` (first real signing run: watch it).
    Release notes: CHANGELOG's security paragraph; operators add

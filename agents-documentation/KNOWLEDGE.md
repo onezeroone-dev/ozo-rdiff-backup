@@ -186,7 +186,7 @@ the metadata files (`mirror_metadata`, `access_control_lists`,
   passwords) that may lead to more. rdiff-backup's restrict mode does not
   stop a malicious client in either setup.
 - **R1, rdiff-backup 2.2.6 unpickles peer data (PaulBlart, High, upstream,
-  pending the human):** `pickle.loads` on whatever the peer sends
+  accepted by the human with documentation, D8):** `pickle.loads` on whatever the peer sends
   (`rdiff_backup/connection.py:318,345,350,356` in 2.2.6, Debian 13 and EPEL
   2.2.6-17.el10_3), before restrict-mode checks. Proven in the lab by
   PaulBlart both ways: a remote's forced-command target gets root code
