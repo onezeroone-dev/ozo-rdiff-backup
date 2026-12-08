@@ -154,3 +154,19 @@ supersedes the old one, and note that in the old entry.
 - **Revisit if:** rdiff-backup 2.2.7 or later reaches Debian and EPEL, or is
   verified end to end (then recommend it at both ends); or a silent partial
   backup is ever found in practice.
+
+## D9: Default directory mode 0755 in the spec; release as 2.0.1 (2026-12-07)
+
+- **Decision:** add `%defattr(-,root,root,0755)` to `%files` so the
+  directories rpmbuild creates for `%doc` and `%license` are always 0755,
+  whatever the build host's ACLs. Released as 2.0.1 (patch: a fix), which
+  the human asked for.
+- **Alternatives:** loosen nothing else; the human first suspected the
+  directories needed 755, which was right for these two but must not apply
+  to `/srv/ozo-rdiff` (0700) or the conf.d directory (0750), so those keep
+  their explicit `%attr`. Fixing only the build VM (remove its default ACL)
+  would leave the package dependent on the host.
+- **Why:** rpmlint treats 775 as an error, which stops `ozo-rpmbuild.sh`; a
+  package's modes shouldn't depend on where it was built.
+- **Revisit if:** the package ever needs a group-writable directory (give it
+  an explicit `%attr`).

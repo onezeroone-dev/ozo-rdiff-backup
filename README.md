@@ -303,7 +303,7 @@ The tests use [Bats](https://github.com/bats-core/bats-core) with `bats-support`
 
     With the variable set, the tests fail if they aren't run as `root`, instead of skipping, so a run that tested nothing can't pass.
 
-* The package test installs, upgrades from an older RPM and removes the package inside throwaway Enterprise Linux containers. On an Enterprise Linux machine with `git`, `rpmbuild`, `rpmlint` and `podman`, this builds the older release from git (default `v1.0.1`) and this tree's RPM, both unsigned, and runs the test in AlmaLinux 10 and 9 containers. If the tree you run it from isn't a git clone, set `OZO_RDIFF_GIT_DIR` to a git clone of this repository that has the older release's tag:
+* The package test installs, upgrades from an older RPM and removes the package inside throwaway Enterprise Linux containers. On an Enterprise Linux machine with `git`, `rpmbuild`, `rpmlint`, `setfacl` (from the `acl` package) and `podman`, this builds the older release from git (default `v1.0.1`) and this tree's RPM, both unsigned, and runs the test in AlmaLinux 10 and 9 containers. If the tree you run it from isn't a git clone, set `OZO_RDIFF_GIT_DIR` to a git clone of this repository that has the older release's tag:
 
     ```bash
     OZO_RDIFF_GIT_DIR=/path/to/clone bash tests/package/run-package-test.sh

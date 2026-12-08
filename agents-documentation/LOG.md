@@ -2,6 +2,21 @@
 
 Newest first. Use 3–6 lines per session.
 
+## 2026-12-07 (2.0.1: rpmlint doc-directory fix)
+
+Agents: the consultant (coordination, docs), Linny (diagnosis, fix, regression test), Commela (wording), Contesta (official run and audit).
+
+- The human's first 2.0.0 build stopped at rpmlint `non-standard-dir-perm` (doc and licence dirs 775). Linny: not umask; reproduced only with a default ACL on the build tree. Fix `%defattr(-,root,root,0755)` (D9), version 2.0.1, regression test in the package test.
+- Contesta: Green and sound (unit 90/90 on both VMs, package 40/40); the test fails on 2.0.0 and on 2.0.1 without `%defattr`.
+- The other three Linux tools' specs have the same gap (recorded in their STATUS files).
+
+## 2026-12-07 (release 2.0.0)
+
+Agents: the consultant (merge-release).
+
+- Squash-merged PR #4 into `main` (bd76fe1) and released [v2.0.0](https://github.com/onezeroone-dev/ozo-rdiff-backup/releases/tag/v2.0.0), approved by the human. `development` rebuilt from the new `main`.
+- Next: build the RPMs on both RPMBuild hosts (STATUS).
+
 ## 2026-12-07, later (the human's answers to the open questions; consultant's handoff)
 
 Agents: the consultant (coordination, commits, package reruns), Linny (RB-7, R1-R4 fixes), PaulBlart (RB-7 review; found R1 in rdiff-backup itself), Lawra (disclosure check), Commela (docs pass, 2.0.0 renumbering), Contesta (audit and official run).
