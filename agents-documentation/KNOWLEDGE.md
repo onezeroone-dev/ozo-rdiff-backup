@@ -39,6 +39,18 @@ Line numbers refer to `ozo-rdiff-backup.sh` version 1.0.1 as read on 2026-12-04.
     (builds old.rpm from `v1.0.1` with `build-old-rpm.sh`: `git archive` as
     Source0 and `rpmbuild -bb` on the old spec in a scratch `_topdir`; builds
     new.rpm unsigned with `ozo-rpmbuild.sh`; runs EL10 and EL9 containers).
+    Since 2.0.1 it first gives new.rpm's build tree a group-writable default
+    ACL (`setfacl -d -m u::rwx,g::rwx,o::rx`) as a regression test for the
+    2.0.0 bug: a default ACL overrides rpmbuild's umask 022, and without
+    `%defattr(-,root,root,0755)` the doc and licence directories were packaged
+    0775 (rpmlint `non-standard-dir-perm`, an error that stops
+    `ozo-rpmbuild.sh`; `install-upgrade-remove.sh` also checks both modes).
+    So the runner needs `setfacl` (the `acl` package) and a filesystem with
+    ACLs under `/var/tmp`. **Verified** by Linny on
+    ozo-lab-alma10, 2026-12-07: fails on the 2.0.0 spec (rc=64), passes on 2.0.1.
+    Contesta confirmed 2026-12-07: the 2.0.0 spec and a 2.0.1 spec with only
+    `%defattr` removed both give rc=64, and the container checks fail on
+    their own when rpmlint is skipped.
     `v1.0.1` and `02f9546` have the same blobs; they're LF in git (a CR seen
     on Windows comes from `core.autocrlf`, which the helper turns off).
   - `OZO_RDIFF_SCRIPT=<path>` runs the unit or integration suite against

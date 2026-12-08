@@ -1,6 +1,6 @@
 #!/bin/bash
 # Script Name: ozo-rdiff-backup.sh
-# Version    : 2.0.0
+# Version    : 2.0.1
 # Description: This script automates the use of rdiff-backup to perform incremental backups of remote linux systems over SSH. It will mount a dedicated volume, generate an increment, perform increment maintenance, and unmount the volume.
 # Usage      : /usr/sbin/ozo-rdiff-backup.sh
 # Author     : Andy Lievertz <alievertz@onezeroone.dev>

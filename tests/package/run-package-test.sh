@@ -1,9 +1,10 @@
 #!/bin/bash
 # Runs the package test end to end on an Enterprise Linux machine with git,
-# rpmbuild, rpmlint and podman (the OZO Linux Lab AlmaLinux VM): builds the
-# old RPM (build-old-rpm.sh) and the new one (ozo-rpmbuild.sh, unsigned, in a
-# scratch tree), then runs install-upgrade-remove.sh in a throwaway container
-# for each image.
+# rpmbuild, rpmlint, setfacl (from the acl package) and podman (the OZO Linux
+# Lab AlmaLinux VM): builds the old RPM (build-old-rpm.sh) and the new one
+# (ozo-rpmbuild.sh, unsigned, in a scratch tree with a group-writable default
+# ACL), then runs install-upgrade-remove.sh in a throwaway container for each
+# image.
 #
 # Usage: bash tests/package/run-package-test.sh [IMAGE...]
 #   IMAGE  default quay.io/almalinuxorg/almalinux:10 and quay.io/almalinuxorg/almalinux:9
@@ -26,6 +27,8 @@ fi
 WORK="$(mktemp -d /var/tmp/ozotest-rb-pkg.XXXXXX)"
 trap 'rm -rf -- "${WORK}"' EXIT
 mkdir -p -- "${WORK}/pkgs" "${WORK}/rpmbuild"
+# Give the new RPM's build tree a group-writable default ACL as a regression test; it overrides rpmbuild's umask 022, so 0775 directories like those in 2.0.0 fail rpmlint and install-upgrade-remove.sh
+setfacl -d -m u::rwx,g::rwx,o::rx -- "${WORK}/rpmbuild"
 
 # Build the old and new RPMs
 bash "${HERE}/build-old-rpm.sh" "${OZO_RDIFF_OLD_REF:-v1.0.1}" "${WORK}/pkgs"

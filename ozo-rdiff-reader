@@ -1,6 +1,6 @@
 #!/bin/sh
 # Script Name: ozo-rdiff-reader
-# Version    : 2.0.0
+# Version    : 2.0.1
 # Description: Starts a read-only rdiff-backup server for OZO Rdiff Backup as the unprivileged user ozo-rdiff, holding one capability, CAP_DAC_READ_SEARCH. That capability lets it read every file and list every directory, whatever their permissions, but not write to anything it doesn't own. Install it on each remote system as /usr/local/libexec/ozo-rdiff-reader (owner root, mode 0755) and let ozo-rdiff run only this file with sudo; the README's "Back up as a non-root user" section has the steps.
 # Usage      : sudo -n /usr/local/libexec/ozo-rdiff-reader (from the forced command in ozo-rdiff's authorized_keys)
 # Requires   : setpriv from util-linux 2.36 or later, and rdiff-backup 2.2 or later in /usr/bin.

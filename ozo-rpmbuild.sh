@@ -12,7 +12,7 @@ set -euo pipefail
 
 # Set variables
 NAME="ozo-rdiff-backup"
-VERSION="2.0.0"
+VERSION="2.0.1"
 ARCH="noarch"
 PKRELE="1"
 TOPDIR="${OZO_RPMBUILD_TOPDIR:-/srv/rpmbuild}"

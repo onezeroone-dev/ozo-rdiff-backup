@@ -2,68 +2,67 @@
 
 Last handoff: 2026-12-07
 
-Version **2.0.0** was released on 2026-12-07 ([v2.0.0](https://github.com/onezeroone-dev/ozo-rdiff-backup/releases/tag/v2.0.0); PR #4, bd76fe1). It
-was prepared as 1.0.2, then 1.1.0 for RB-7's new setting; the human
-renumbered it 2.0.0 on 2026-12-07 (D7). Existing configurations keep
-working.
+Version **2.0.1** is a packaging-only fix on top of
+[v2.0.0](https://github.com/onezeroone-dev/ozo-rdiff-backup/releases/tag/v2.0.0)
+(released 2026-12-07; history of the 2.0.0 cycle in [LOG.md](LOG.md) and
+DECISIONS D2-D8). The script's behaviour and configuration are unchanged.
 
-- **2026-12-06 cycle (D2, D3):** review, first test suite, every confirmed
-  bug and PaulBlart's security items fixed; increment pruning runs (upgrade
-  warning first); excludes honoured; the volume is mounted
-  `nosuid,nodev,noexec`. Reviews: [CODE](REVIEW-2026-12-06-CODE.md),
-  [SECURITY](REVIEW-2026-12-06-SECURITY.md),
-  [LICENCE](REVIEW-2026-12-06-LICENCE.md), [TESTS](REVIEW-2026-12-06-TESTS.md).
-- **2026-12-07, the human's decisions:** log tag `ozo-rdiff-backup` (D4);
-  RB-7, an optional non-root reader on the remotes (D5): the
-  `ozo-rdiff-reader` wrapper (copied to each remote, not in the RPM) keeps
-  only CAP_DAC_READ_SEARCH and runs the read-only server; new per-host
-  `RHOST_SERVER_COMMAND`. A non-root backup equals a root backup except
-  `trusted.*` xattrs. C1 (systemd timer) deferred (D6).
-- **PaulBlart's review of RB-7:** design sound; R2 (overclaiming wording),
-  R3 (root-owned key files, `PYTHONNOUSERSITE`) and R4 (README warning) fixed.
-  **R1, High, upstream; accepted by the human with documentation (D8):** rdiff-backup 2.0.0 to 2.2.6
-  unpickles whatever its peer sends, so a compromised remote can run code as
-  root on the backup server, and the key holder can run code on the remote.
-  Documented in the README "Trust model" and SECURITY.md (Lawra checked the
-  disclosure wording). Details: D5 and KNOWLEDGE.md.
+- **The bug:** the human's first real build of 2.0.0 on the AlmaLinux 10
+  RPMBuild VM stopped at rpmlint:
+  `E: non-standard-dir-perm /usr/share/doc/ozo-rdiff-backup 775` and the
+  same for `/usr/share/licenses/ozo-rdiff-backup`. Not the human's umask
+  (0022; rpmbuild forces `umask 022` anyway). Linny reproduced the exact
+  errors only with a **default ACL** on the build tree, which overrides the
+  umask. That cause on the human's VM is **Inferred** (see step 2).
+- **The fix (D9):** `%defattr(-,root,root,0755)` at the top of `%files`.
+  The deliberate 0700 on `/srv/ozo-rdiff` and 0750 on
+  `/etc/ozo-rdiff-backup.conf.d` are explicit `%attr` lines and unchanged.
+- **Regression test:** `tests/package/run-package-test.sh` gives the new
+  RPM's build tree a default ACL; `install-upgrade-remove.sh` checks the doc
+  and licence directories are `755:root`. Details in KNOWLEDGE.md.
 
 **Contesta's official run (2026-12-07): Green and sound.** Unit 90/90 on
-AlmaLinux 10, Debian 13 and a clean non-root container; integration 22/22
-in both directions; package test 36/36 on EL10 and EL9 (1.0.1 to the new
-build). The R3 test fails on the old README steps, as PaulBlart asked.
-After the renumbering: units 90/90 on both VMs (Linny), package test passes
-(consultant).
+ozo-lab-alma10 and ozo-lab-debian13; package test 40/40 (20 each on EL10
+and EL9); rpmlint 0 errors. The new test fails on the 2.0.0 spec and on
+2.0.1 with only `%defattr` removed (rc=64), and the container checks fail on
+their own without rpmlint. Integration suite not rerun (script unchanged
+apart from its version comment).
 
 ## Blocker
 
-None. The RPM build waits on the human (steps 1 and 2).
+None.
 
 ## Next steps
 
-1. **The human, same day as the push (Lawra):** send the private report to
-   rdiff-backup upstream through GitHub private vulnerability reporting
-   (https://github.com/rdiff-backup/rdiff-backup/security/advisories/new).
-   Draft: `~/Git/Orchestrator/claude/global-projects/ozo-systems-automation/private/rdiff-backup-upstream-report.md`
-   (and `.json` for `gh api -X POST repos/rdiff-backup/rdiff-backup/security-advisories/reports --input ...`).
-   It asks them for a GHSA and a CVE so Debian and EPEL backport 2.2.7's fix.
-2. **Decided by the human (D8, 2026-12-07):** R1 accepted with the
-   documentation; no script-side `etc/shadow` check; the `trusted.*` gap is
-   acceptable.
-3. **Build the RPMs:** download and extract the v2.0.0 release tarball on
-   each RPMBuild host (EL9 and EL10) and run `bash ozo-rpmbuild.sh` (first real
-   run of the rewritten script and its signing path: watch the first one).
-   Copy the spec to `~/Git/Orchestrator/ozo-rpmbuild/SPECS/`.
+1. **Release 2.0.1** with the `merge-release` skill (the human asked for it
+   on 2026-12-07). Then the human, on each RPMBuild VM (EL9 and EL10):
+   pull `main` and run `./ozo-rpmbuild.sh` from the clone. **That is the
+   human's build process; they don't build from a release tarball.** Watch
+   the first signed build.
+2. **Optional, the human, on the build VM:** confirm the cause with
+   `getfacl /srv/rpmbuild /srv/rpmbuild/BUILDROOT` (look for `default:`
+   lines), `ls -ld` on the same, and `findmnt -T /srv/rpmbuild`. If a
+   default ACL is there and nothing needs it, `setfacl -k /srv/rpmbuild`
+   removes it. Record the result here and upgrade KNOWLEDGE.md's label.
+3. **Linny, minor test gaps (Contesta 2026-12-07):**
+   - `tests/package/install-upgrade-remove.sh:68`: after the fresh install,
+     check the doc and licence directories (`755:root`) too, not only
+     `/srv/ozo-rdiff`.
+   - `mode_is` (`install-upgrade-remove.sh:25`) checks `%a:%U`; make it
+     `%a:%U:%G` so group root is asserted as the descriptions say.
+4. **Refresh `~/Git/Orchestrator/ozo-rpmbuild/SPECS/ozo-rdiff-backup.spec`**
+   (still 1.0.1). It doesn't affect builds (`ozo-rpmbuild.sh` copies the
+   repo's spec each run); recorded in that repo's STATUS.
 
 ## Done but unverified
 
 - `ozo-rpmbuild.sh` with signing on the real build hosts.
-- rdiff-backup 2.2.7 end to end (only its unpickler logic was tested on its
-  own: it refused PaulBlart's payload).
-- Remotes with util-linux older than 2.36, sshd without PAM, Ubuntu, and
-  rdiff-backup outside `/usr/bin` (the wrapper hard-codes the path).
+- An EL9 build host with rpmlint 1.x under a default ACL (only EL10 with
+  rpmlint 2.8.0 was tested; the container checks catch the bug either way).
+- rdiff-backup 2.2.7 end to end; remotes with util-linux older than 2.36,
+  sshd without PAM, Ubuntu, rdiff-backup outside `/usr/bin`.
 
 ## Open questions
 
 - R5 (Low): publish `ozo-rdiff-reader` with a checksum, or ship it in the
-  RPM for operators to copy (Contesta asked whether leaving it out of the
-  RPM is intended: yes, it belongs on the remotes).
+  RPM for operators to copy.

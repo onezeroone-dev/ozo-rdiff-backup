@@ -1,5 +1,5 @@
 Name:      ozo-rdiff-backup
-Version:   2.0.0
+Version:   2.0.1
 Release:   1%{?dist}
 Summary:   Automates the use of rdiff-backup
 BuildArch: noarch
@@ -36,6 +36,8 @@ install -D -p -m 0755 ozo-rdiff-backup.sh %{buildroot}%{_sbindir}/ozo-rdiff-back
 install -d -m 0700 %{buildroot}/srv/ozo-rdiff
 
 %files
+# Set default attributes so the doc and licence directories are 0755; a default ACL on the build tree would otherwise make them 0775
+%defattr(-,root,root,0755)
 %license LICENSE
 %doc README.md CHANGELOG.md
 %config(noreplace) %attr(0644,root,root) %{_sysconfdir}/ozo-rdiff-backup.conf
@@ -46,6 +48,10 @@ install -d -m 0700 %{buildroot}/srv/ozo-rdiff
 %dir %attr(0700,root,root) /srv/ozo-rdiff
 
 %changelog
+* Mon Dec 07 2026 One Zero One RPM Manager <repositories@onezeroone.dev> - 2.0.1-1
+- Package: set the documentation and licence directories to mode 0755, even
+  when the build tree has a default ACL (rpmlint non-standard-dir-perm).
+
 * Mon Dec 07 2026 One Zero One RPM Manager <repositories@onezeroone.dev> - 2.0.0-1
 - New: back up a remote system as a non-root user that can read every file
   but not write to them (RHOST_SERVER_COMMAND, ozo-rdiff-reader; see README).

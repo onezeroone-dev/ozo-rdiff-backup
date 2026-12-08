@@ -45,6 +45,8 @@ check "/srv/ozo-rdiff is 0700 root" mode_is /srv/ozo-rdiff 700:root
 check "conf.d is 0750 root" mode_is /etc/ozo-rdiff-backup.conf.d 750:root
 check "script is 0755 root" mode_is /usr/sbin/ozo-rdiff-backup.sh 755:root
 check "licence file installed" test -f /usr/share/licenses/ozo-rdiff-backup/LICENSE
+check "documentation directory is 0755 root" mode_is /usr/share/doc/ozo-rdiff-backup 755:root
+check "licence directory is 0755 root" mode_is /usr/share/licenses/ozo-rdiff-backup 755:root
 VERIFY="$(rpm -V ozo-rdiff-backup | grep -v ' c /etc/')"
 check "rpm -V shows changes only to configuration files" test -z "${VERIFY}"
 
