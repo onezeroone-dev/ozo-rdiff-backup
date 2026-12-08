@@ -37,7 +37,8 @@ None.
 
 1. **Done 2026-12-07:** 2.0.1 released
    ([v2.0.1](https://github.com/onezeroone-dev/ozo-rdiff-backup/releases/tag/v2.0.1), PR #5); the human built the RPMs on
-   both RPMBuild VMs and published them. **The human's process:** pull
+   both RPMBuild VMs and published them; the 2.0.0 RPMs were removed from
+   the public server as superseded (the human, 2026-12-07). **The human's process:** pull
    `main` and run `./ozo-rpmbuild.sh` from the clone, not from a release
    tarball; agents don't use the build hosts.
 2. **Done 2026-12-07:** the human's `getfacl /srv/rpmbuild` confirmed
@@ -51,6 +52,14 @@ None.
    - `mode_is` (`install-upgrade-remove.sh:25`) checks `%a:%U`; make it
      `%a:%U:%G` so group root is asserted as the descriptions say.
 5. **Comment fix, next cycle (Commela 2026-12-07):** `tests/package/run-package-test.sh`'s header says it exits 1 on failure; a failed build exits with the failing command's status (rpmlint gives 64). Use ozo-mariadb-backup's wording.
+
+6. **Next pass (the human, 2026-12-07; not urgent):** the RPM build warns
+   that `GPL-2.0-only` is not a valid licence. **Hypothesis**, not checked:
+   it's EL9's rpmlint 1.x, whose licence list predates SPDX identifiers
+   (EL10's rpmlint 2.x and Fedora use SPDX). Find which host warns and the
+   exact message, then either filter it in `ozo-rdiff-backup.rpmlintrc` for 1.x only or
+   use the identifier each release expects; keep the licence itself
+   GPL-2.0-only. Linny, with Lawra on the wording.
 
 ## Done but unverified
 
