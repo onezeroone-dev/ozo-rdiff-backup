@@ -50,6 +50,8 @@ None.
      `/srv/ozo-rdiff`.
    - `mode_is` (`install-upgrade-remove.sh:25`) checks `%a:%U`; make it
      `%a:%U:%G` so group root is asserted as the descriptions say.
+5. **Comment fix, next cycle (Commela 2026-12-07):** `tests/package/run-package-test.sh`'s header says it exits 1 on failure; a failed build exits with the failing command's status (rpmlint gives 64). Use ozo-mariadb-backup's wording.
+
 ## Done but unverified
 
 - `ozo-rpmbuild.sh` with signing on the real build hosts.
