@@ -1,0 +1,3 @@
+# Keep LF everywhere: these files run on Linux, and a CRLF checkout on
+# Windows breaks bash scripts copied to a Linux machine.
+* text=auto eol=lf

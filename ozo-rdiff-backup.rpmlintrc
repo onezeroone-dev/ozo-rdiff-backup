@@ -1,0 +1,12 @@
+# rpmlint filters for ozo-rdiff-backup, used by ozo-rpmbuild.sh (rpmlint --file, which rpmlint 1.x on EL9 and 2.x on EL10 both accept).
+# Each filter is a deliberate choice, not a silenced mistake.
+
+# The job configuration directory and the backup mount point are restricted
+# to root on purpose: job files name every host the server can reach, and
+# the mount point holds copies of every host's files.
+addFilter("non-standard-dir-perm /etc/ozo-rdiff-backup.conf.d 750")
+addFilter("non-standard-dir-perm /srv/ozo-rdiff 700")
+
+# rpmlint 1.x (EL9) wants "Requires: cron", which nothing on EL provides; the
+# spec requires cronie and crontabs instead (what rpmlint 2.x on EL10 asks for).
+addFilter("missing-dependency-to-cron for cron script")
