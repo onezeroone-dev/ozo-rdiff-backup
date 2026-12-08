@@ -50,10 +50,6 @@ None.
      `/srv/ozo-rdiff`.
    - `mode_is` (`install-upgrade-remove.sh:25`) checks `%a:%U`; make it
      `%a:%U:%G` so group root is asserted as the descriptions say.
-4. **Refresh `~/Git/Orchestrator/ozo-rpmbuild/SPECS/ozo-rdiff-backup.spec`**
-   (still 1.0.1). It doesn't affect builds (`ozo-rpmbuild.sh` copies the
-   repo's spec each run); recorded in that repo's STATUS.
-
 ## Done but unverified
 
 - `ozo-rpmbuild.sh` with signing on the real build hosts.
