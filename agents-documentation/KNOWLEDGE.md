@@ -51,6 +51,9 @@ Line numbers refer to `ozo-rdiff-backup.sh` version 1.0.1 as read on 2026-12-04.
     Contesta confirmed 2026-12-07: the 2.0.0 spec and a 2.0.1 spec with only
     `%defattr` removed both give rc=64, and the container checks fail on
     their own when rpmlint is skipped.
+    The human's build hosts really do have such an ACL, on purpose (group
+    `rpmbuild` shares `/srv/rpmbuild`): **Verified** with `getfacl`
+    2026-12-07. Team standard: `claude/knowledge/linux-pitfalls.md`.
     `v1.0.1` and `02f9546` have the same blobs; they're LF in git (a CR seen
     on Windows comes from `core.autocrlf`, which the helper turns off).
   - `OZO_RDIFF_SCRIPT=<path>` runs the unit or integration suite against

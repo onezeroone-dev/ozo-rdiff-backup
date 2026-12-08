@@ -11,9 +11,10 @@ DECISIONS D2-D8). The script's behaviour and configuration are unchanged.
   RPMBuild VM stopped at rpmlint:
   `E: non-standard-dir-perm /usr/share/doc/ozo-rdiff-backup 775` and the
   same for `/usr/share/licenses/ozo-rdiff-backup`. Not the human's umask
-  (0022; rpmbuild forces `umask 022` anyway). Linny reproduced the exact
-  errors only with a **default ACL** on the build tree, which overrides the
-  umask. That cause on the human's VM is **Inferred** (see step 2).
+  (0022; rpmbuild forces `umask 022` anyway). The cause is the **default
+  ACL** on `/srv/rpmbuild` (group `rpmbuild`, `default:group::rwx`), which
+  the human set on purpose so group members share the tree; it overrides
+  the umask. **Verified** with the human's `getfacl` on 2026-12-07.
 - **The fix (D9):** `%defattr(-,root,root,0755)` at the top of `%files`.
   The deliberate 0700 on `/srv/ozo-rdiff` and 0750 on
   `/etc/ozo-rdiff-backup.conf.d` are explicit `%attr` lines and unchanged.
@@ -39,11 +40,10 @@ None.
    both RPMBuild VMs and published them. **The human's process:** pull
    `main` and run `./ozo-rpmbuild.sh` from the clone, not from a release
    tarball; agents don't use the build hosts.
-2. **Optional, the human, on the build VM:** confirm the cause with
-   `getfacl /srv/rpmbuild /srv/rpmbuild/BUILDROOT` (look for `default:`
-   lines), `ls -ld` on the same, and `findmnt -T /srv/rpmbuild`. If a
-   default ACL is there and nothing needs it, `setfacl -k /srv/rpmbuild`
-   removes it. Record the result here and upgrade KNOWLEDGE.md's label.
+2. **Done 2026-12-07:** the human's `getfacl /srv/rpmbuild` confirmed
+   the default ACL. It stays (deliberate); the spec's `%defattr` handles it.
+   Only this tool failed because only its `ozo-rpmbuild.sh` lints the built
+   RPM; the other three lint only the spec and shipped 0775 doc directories.
 3. **Linny, minor test gaps (Contesta 2026-12-07):**
    - `tests/package/install-upgrade-remove.sh:68`: after the fresh install,
      check the doc and licence directories (`755:root`) too, not only
